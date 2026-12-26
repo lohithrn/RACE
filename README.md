@@ -1,64 +1,120 @@
-# Remote Agents Workstation (Ubuntu 24.04 + Desktop UI + Prompt API + CI/CD Evals)
+# RACE — Remote Agent Compute Engine
 
-Single Ubuntu 24.04 Docker workstation for both:
-- **Interactive remote desktop** in any browser (`noVNC` on `:6080`) with 8 GUI apps: **Hermes Desktop**, **ChatGPT (Codex)**, **Claude Desktop**, **Grok Bot**, **Google Chrome**, **Muse**, **Antigravity**, and **Antigravity IDE**
-- **Multi-instance support** on Mac Studio / Linux (isolated volumes, logins, ports, and optional Mac folder/SSD mount from one shared image)
-- **Automated CI/CD evals & prompt API** via **Hermes API Server** (`:8642`), **Playwright** (`/home/dev/eval-scripts` → `/home/dev/eval-results`), and optional **Cloudflare R2** (`rclone` at `/home/dev/shared`)
+**RACE** is a single Ubuntu 24.04 Docker workstation built for two workflows:
 
-## Quick Start on Mac (Interactive Wizard)
+1. **Interactive browser desktop (`:6080`)** — run GUI coding & AI agent apps locally on Mac (including multi-instance on Mac Studio) or remotely on a cloud VPS (Contabo, AWS, Hetzner).
+2. **Automated CI/CD & Prompt API (`:8642`)** — invoke Playwright evals or prompt-driven desktop automation (`computer_use`) via HTTP API, collect screenshots and JSON results, and shut down cleanly.
+
+---
+
+## Included Applications & Runtime
+
+**8 GUI Desktop Icons** (`linux/arm64` & `linux/amd64`):
+- **Hermes Desktop** — native Electron app with built-in `<webview>` preview browser (+ **Hermes Web UI** on `:9120`)
+- **ChatGPT (Codex UI)** — official OpenAI Linux desktop app (+ `codex` CLI)
+- **Claude** — official Anthropic Claude Desktop app with Chat, Cowork, Claude Code & live preview (+ `claude` CLI)
+- **Grok Bot** — official Grok Bot desktop app
+- **Google Chrome** — `google-chrome-stable` on `amd64` (Playwright Chrome for Testing on `arm64`)
+- **Muse** — `muse.ai` desktop app via [`nordicnode/muse-linux`](https://github.com/nordicnode/muse-linux)
+- **Antigravity** — official Google Antigravity App
+- **Antigravity IDE** — official Google Antigravity IDE
+
+**Automation & Storage:**
+- **Hermes Prompt HTTP API (`:8642`):** OpenAI-compatible `/v1/chat/completions`, `/v1/responses`, `/v1/runs` with `computer_use` (`DISPLAY=:1`) and `browser_exec`.
+- **Playwright:** Global Node Playwright + Chromium pre-installed; runs `./eval-scripts` on `DISPLAY=:1` and writes artifacts to `./eval-results`.
+- **Cloudflare R2 (`rclone` + FUSE):** Optional cloud drive mounted at `/home/dev/shared`.
+- **Optional Browser Audio (`:6090`):** Off by default (`ENABLE_AUDIO=false`, zero overhead); on-demand PulseAudio MP3 stream when enabled.
+
+---
+
+## 1. Quick Start on Mac (Interactive Wizard)
 
 ```bash
 chmod +x run_on_mac.sh
 ./run_on_mac.sh
 ```
 
-Prompts for instance name, mandatory Mac folder/SSD to mount (`/home/dev/host-disk`), login password, free ports, and optional Cloudflare R2 credentials — then starts the container and opens the Desktop UI.
+Walks you through:
+1. Instance name (`default`, `work`, `evals`, etc.)
+2. Mandatory Mac folder or external SSD to mount at `/home/dev/host-disk`
+3. Login password (protects noVNC Desktop, Hermes Web UI, and Linux user `dev`)
+4. Auto-assigned non-colliding ports + generated `API_SERVER_KEY`
+5. Optional browser audio (`y/N`), Mac native Ollama/llama.cpp URL (`OLLAMA_HOST`), and Cloudflare R2 mount
 
-## Quick Start (Manual)
+---
+
+## 2. Multi-Instance (Mac Studio / Linux)
+
+Run isolated workspaces from the single shared `remote-agents-setup:latest` image — each instance keeps separate Chrome, ChatGPT, Claude, Grok Bot, and Hermes logins and volumes:
 
 ```bash
-cp .env.example .env
+chmod +x instance.sh
+./instance.sh up work                                  # ports 6081, 9121, 8643, 6091
+./instance.sh up evals --disk /Volumes/MySSD/evaldata  # mounts Mac folder/SSD at /home/dev/host-disk
+./instance.sh list                                     # show all instances, URLs, and ports
+./instance.sh down work                                # stop instance without losing logins
+```
+
+---
+
+## 3. Manual / VPS Quick Start (Ubuntu 24.04)
+
+```bash
+cp .env_example .env
 # Edit .env with strong passwords and API_SERVER_KEY (>= 16 chars)
 docker compose up -d --build
 ```
 
-Open:
-- **Desktop UI (browser):** `http://127.0.0.1:6080/vnc.html?autoconnect=true&resize=scale`
-- **Hermes Web UI:** `http://127.0.0.1:9120`
-- **Hermes Prompt API:** `http://127.0.0.1:8642/v1/chat/completions` (`Authorization: Bearer $API_SERVER_KEY`)
-
-## Multi-Instance + Optional Mac Disk Mount
-
-Run as many isolated instances as you want (`work`, `evals`, `research`, etc.) — each gets its own Chrome, ChatGPT, Claude, Grok Bot, Hermes volumes, and ports:
-
-```bash
-chmod +x instance.sh
-./instance.sh up work                                  # auto-assigns 6081, 9121, 8643
-./instance.sh up evals --disk /Volumes/MySSD/evaldata  # mounts Mac folder/SSD at /home/dev/host-disk
-./instance.sh list                                     # view all instances, URLs, and ports
-./instance.sh down work                                # stop without losing saved logins
-```
-
-You can also set `HOST_DISK_DIR=/path/on/mac` or `HOST_WORKSPACE_DIR=/path/on/mac` directly in `.env` or `.env.<name>`.
-
-## Run Playwright Evals (Local or CI/CD)
-
-```bash
-chmod +x run-evals.sh
-./run-evals.sh              # runs default instance, collects eval-results, shuts down
-./run-evals.sh evals        # runs against the 'evals' instance
-```
-
-## Cloudflare R2 Shared Disk (Optional)
-
-Fill `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY` in `.env` — on boot the container mounts your bucket at `/home/dev/shared` via `rclone`.
-
-## Remote VPS Deployment (Contabo / Ubuntu)
-
-Keep ports bound to `127.0.0.1` in `compose.yaml` and tunnel from your Mac:
+Keep ports bound to `127.0.0.1` in `compose.yaml` and connect over SSH tunnel (or Tailscale):
 
 ```bash
 ssh -L 6080:127.0.0.1:6080 -L 9120:127.0.0.1:9120 -L 8642:127.0.0.1:8642 root@YOUR_VPS_IP
 ```
 
-> Note: `Muse` uses the open-source [`nordicnode/muse-linux`](https://github.com/nordicnode/muse-linux) Electron wrapper around `muse.ai`. All other apps are downloaded directly from their official vendor distributions during `docker compose build`.
+---
+
+## 4. Playwright Evals & Prompt API (CI/CD)
+
+Run local eval scripts and tear down cleanly:
+
+```bash
+chmod +x run-evals.sh
+./run-evals.sh          # runs ./eval-scripts on default instance -> ./eval-results
+./run-evals.sh evals    # runs against the 'evals' instance
+```
+
+Invoke the container via HTTP prompt API (`:8642`):
+
+```bash
+curl -X POST http://127.0.0.1:8642/v1/runs \
+  -H "Authorization: Bearer $API_SERVER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"input": "Run /home/dev/eval-scripts/verify-desktop.mjs and report results"}'
+```
+
+GitHub Actions workflow is included at `.github/workflows/evals.yml`.
+
+---
+
+## 5. Ports & Services
+
+| Port (`127.0.0.1`) | Service | Auth |
+|---|---|---|
+| `6080` | Browser Desktop UI (noVNC) | `VNC_PASSWORD` (first 8 chars) |
+| `9120` | Hermes Web UI | `HERMES_WEBAPP_USER` / `HERMES_WEBAPP_PASS` |
+| `8642` | Hermes Prompt HTTP API | `Authorization: Bearer <API_SERVER_KEY>` |
+| `6090` | Desktop + Browser Audio wrapper (if `ENABLE_AUDIO=true`) | `VNC_PASSWORD` inside noVNC |
+| `5900` | Native VNC | `VNC_PASSWORD` |
+
+---
+
+## 6. Security Notes
+
+- Never commit `.env` or `.env.*` (`.gitignore` and `.dockerignore` exclude them).
+- Replace placeholder passwords in `.env_example` before running on any remote server.
+- Keep all ports bound to `127.0.0.1` and access remote servers only via SSH tunnel or Tailscale.
+- **Native Ollama on Mac:** Run `OLLAMA_HOST=0.0.0.0:11434 ollama serve` on macOS and set `OLLAMA_HOST=http://host.docker.internal:11434` in `.env` so containers use Apple Silicon Metal GPU without running Ollama inside Docker.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Proprietary desktop applications are downloaded directly from their official vendors during `docker compose build`; `Muse` uses the open-source [`nordicnode/muse-linux`](https://github.com/nordicnode/muse-linux) wrapper.
