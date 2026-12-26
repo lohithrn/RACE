@@ -57,7 +57,17 @@ chmod +x instance.sh
 
 ---
 
-## 3. Manual / VPS Quick Start (Ubuntu 24.04)
+## 3. Deploy Directly to Contabo VPS (Interactive Script)
+
+```bash
+chmod +x deploy_contabo.sh
+./deploy_contabo.sh
+```
+
+Prompts for your Contabo IP, SSH user/key, login password, optional browser audio, and optional Cloudflare R2 credentials — then installs Docker on the VPS, syncs the repo + `.env`, locks `ufw` to SSH, builds/starts the container, and prints your Mac SSH tunnel command.
+
+<details>
+<summary>Manual VPS setup (without deploy_contabo.sh)</summary>
 
 ```bash
 cp .env_example .env
@@ -68,8 +78,10 @@ docker compose up -d --build
 Keep ports bound to `127.0.0.1` in `compose.yaml` and connect over SSH tunnel (or Tailscale):
 
 ```bash
-ssh -L 6080:127.0.0.1:6080 -L 9120:127.0.0.1:9120 -L 8642:127.0.0.1:8642 root@YOUR_VPS_IP
+ssh -L 6080:127.0.0.1:6080 -L 9120:127.0.0.1:9120 -L 8642:127.0.0.1:8642 -L 8700:127.0.0.1:8700 root@YOUR_VPS_IP
 ```
+
+</details>
 
 ---
 
