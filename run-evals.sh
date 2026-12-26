@@ -13,7 +13,7 @@ else
 fi
 
 if [ ! -f "$ENV_FILE_PATH" ]; then
-  echo "Missing $ENV_FILE_PATH — run './instance.sh up $INSTANCE' or copy .env.example first." >&2
+  echo "Missing $ENV_FILE_PATH — run './instance.sh up $INSTANCE' or copy .env_example first." >&2
   exit 1
 fi
 

@@ -86,7 +86,7 @@ ensure_env_file() {
     results_dir="./eval-results/${inst}"
   fi
 
-  local src=".env.example"
+  local src=".env_example"
   if [ -f ".env" ]; then
     src=".env"
   fi
@@ -157,7 +157,7 @@ case "$cmd" in
   list)
     for f in .env .env.*; do
       [ -f "$f" ] || continue
-      [ "$f" = ".env.example" ] && continue
+      [ "$f" = ".env_example" ] && continue
       inst="${f#.env.}"
       [ "$f" = ".env" ] && inst="default"
       print_urls "$f" "$inst"
