@@ -127,8 +127,6 @@ curl -X POST http://127.0.0.1:8700/run \
   -d '{"eval_tests": "*", "prompt": "Run all eval checks"}'
 ```
 
-GitHub Actions workflow is included at `.github/workflows/evals.yml`.
-
 ---
 
 ## 5. Ports & Services
