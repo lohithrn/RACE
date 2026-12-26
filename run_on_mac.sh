@@ -117,6 +117,7 @@ if [ "$reconfigure" = "y" ]; then
   vnc_web=$((6080 + slot))
   hermes_web=$((9120 + slot))
   hermes_api=$((8642 + slot))
+  eval_api=$((8700 + slot))
   audio_port=$((6090 + slot))
   vnc_raw=$((5900 + slot))
 
@@ -162,6 +163,7 @@ INSTANCE_NAME=${inst}
 VNC_WEB_PORT=${vnc_web}
 HERMES_WEB_PORT=${hermes_web}
 HERMES_API_PORT=${hermes_api}
+EVAL_API_PORT=${eval_api}
 AUDIO_PORT=${audio_port}
 VNC_PORT=${vnc_raw}
 ENABLE_AUDIO=${enable_audio}
@@ -227,6 +229,7 @@ if [ "${ENABLE_AUDIO:-false}" = "true" ]; then
 fi
 hermes_url="http://127.0.0.1:${HERMES_WEB_PORT:-9120}"
 api_url="http://127.0.0.1:${HERMES_API_PORT:-8642}/v1"
+eval_api_url="http://127.0.0.1:${EVAL_API_PORT:-8700}/run"
 
 echo ""
 echo "=========================================="
@@ -235,6 +238,7 @@ echo " - Desktop UI:    ${desktop_url}"
 echo " - Browser Audio: ${ENABLE_AUDIO:-false}"
 echo " - Hermes Web UI: ${hermes_url}  (user: ${HERMES_WEBAPP_USER:-admin})"
 echo " - Hermes API:    ${api_url}"
+echo " - Eval API:      ${eval_api_url}"
 echo " - Mac Folder:    ${HOST_DISK_DIR} -> /home/dev/host-disk"
 echo " - Eval Results:  ${EVAL_RESULTS_DIR:-./eval-results}"
 echo "=========================================="

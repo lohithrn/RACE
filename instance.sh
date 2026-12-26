@@ -79,6 +79,7 @@ ensure_env_file() {
   local vnc_web=$((6080 + slot))
   local hermes_web=$((9120 + slot))
   local hermes_api=$((8642 + slot))
+  local eval_api=$((8700 + slot))
   local audio_port=$((6090 + slot))
   local vnc_raw=$((5900 + slot))
   local results_dir="./eval-results"
@@ -93,13 +94,14 @@ ensure_env_file() {
 
   cp "$src" "$envf"
   chmod 600 "$envf"
-  grep -vE '^(INSTANCE_NAME|VNC_WEB_PORT|HERMES_WEB_PORT|HERMES_API_PORT|AUDIO_PORT|VNC_PORT|ENABLE_AUDIO|EVAL_RESULTS_DIR|HOST_DISK_DIR|API_SERVER_KEY)=' "$envf" > "${envf}.tmp" || true
+  grep -vE '^(INSTANCE_NAME|VNC_WEB_PORT|HERMES_WEB_PORT|HERMES_API_PORT|EVAL_API_PORT|AUDIO_PORT|VNC_PORT|ENABLE_AUDIO|EVAL_RESULTS_DIR|HOST_DISK_DIR|API_SERVER_KEY)=' "$envf" > "${envf}.tmp" || true
   mv "${envf}.tmp" "$envf"
   {
     echo "INSTANCE_NAME=${inst}"
     echo "VNC_WEB_PORT=${vnc_web}"
     echo "HERMES_WEB_PORT=${hermes_web}"
     echo "HERMES_API_PORT=${hermes_api}"
+    echo "EVAL_API_PORT=${eval_api}"
     echo "AUDIO_PORT=${audio_port}"
     echo "VNC_PORT=${vnc_raw}"
     echo "ENABLE_AUDIO=false"
@@ -122,6 +124,7 @@ print_urls() {
   echo "  Desktop UI:    http://127.0.0.1:${VNC_WEB_PORT:-6080}/vnc.html?autoconnect=true&resize=scale"
   echo "  Hermes Web UI: http://127.0.0.1:${HERMES_WEB_PORT:-9120}"
   echo "  Hermes API:    http://127.0.0.1:${HERMES_API_PORT:-8642}/v1"
+  echo "  Eval API:      http://127.0.0.1:${EVAL_API_PORT:-8700}/run"
   echo "  Eval results:  ${EVAL_RESULTS_DIR:-./eval-results}"
   if [ -n "${HOST_DISK_DIR:-}" ]; then
     echo "  Mac disk:      ${HOST_DISK_DIR} -> /home/dev/host-disk"

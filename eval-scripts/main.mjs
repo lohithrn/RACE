@@ -12,11 +12,15 @@ const SCRIPTS_ROOT = path.dirname(new URL(import.meta.url).pathname);
 const RESULTS_ROOT = process.env.EVAL_RESULTS_ROOT || '/home/dev/eval-results';
 
 const filterArg = process.argv[2]?.trim();
-const toRun = filterArg ? SCRIPTS.filter((s) => s === filterArg) : SCRIPTS;
-
-if (filterArg && toRun.length === 0) {
-  console.error(`Unknown eval '${filterArg}'. Available: ${SCRIPTS.join(', ')}`);
-  process.exit(1);
+let toRun = SCRIPTS;
+if (filterArg && filterArg !== '*') {
+  const requested = filterArg.split(',').map((s) => s.trim()).filter(Boolean);
+  const unknown = requested.filter((s) => !SCRIPTS.includes(s));
+  if (unknown.length > 0) {
+    console.error(`Unknown eval(s): ${unknown.join(', ')}. Available: ${SCRIPTS.join(', ')}`);
+    process.exit(1);
+  }
+  toRun = requested;
 }
 
 const ENTRYPOINTS = [

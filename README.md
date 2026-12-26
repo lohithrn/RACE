@@ -93,13 +93,38 @@ chmod +x run-evals.sh
 ./run-evals.sh evals                # runs against the 'evals' instance
 ```
 
-Invoke the container via HTTP prompt API (`:8642`):
+Invoke evals via **Postman** (`POST http://127.0.0.1:8700/run`):
+
+- **Method:** `POST`
+- **URL:** `http://127.0.0.1:8700/run` *(or your instance's `EVAL_API_PORT`)*
+- **Headers:**
+  - `Authorization: Bearer <API_SERVER_KEY>`
+  - `Content-Type: application/json`
+- **Body (raw JSON) — run all eval folders:**
+
+```json
+{
+  "eval_tests": "*",
+  "prompt": "Verify the login screen loads and save screenshots"
+}
+```
+
+- **Body (raw JSON) — run specific eval folders:**
+
+```json
+{
+  "eval_tests": "verify-desktop, verify-desktop2",
+  "prompt": "Check both desktop login and secondary flow"
+}
+```
+
+`EVAL_PROMPT` is passed into each script (`process.env.EVAL_PROMPT` / `os.environ["EVAL_PROMPT"]`). Add `"run_hermes": true` (or omit `eval_tests`) to also forward `prompt` to Hermes Prompt API (`:8642/v1/runs`).
 
 ```bash
-curl -X POST http://127.0.0.1:8642/v1/runs \
+curl -X POST http://127.0.0.1:8700/run \
   -H "Authorization: Bearer $API_SERVER_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"input": "Run node /home/dev/eval-scripts/main.mjs and report results"}'
+  -d '{"eval_tests": "*", "prompt": "Run all eval checks"}'
 ```
 
 GitHub Actions workflow is included at `.github/workflows/evals.yml`.
@@ -113,6 +138,7 @@ GitHub Actions workflow is included at `.github/workflows/evals.yml`.
 | `6080` | Browser Desktop UI (noVNC) | `VNC_PASSWORD` (first 8 chars) |
 | `9120` | Hermes Web UI | `HERMES_WEBAPP_USER` / `HERMES_WEBAPP_PASS` |
 | `8642` | Hermes Prompt HTTP API | `Authorization: Bearer <API_SERVER_KEY>` |
+| `8700` | RACE Eval Runner API (`POST /run`) | `Authorization: Bearer <API_SERVER_KEY>` |
 | `6090` | Desktop + Browser Audio wrapper (if `ENABLE_AUDIO=true`) | `VNC_PASSWORD` inside noVNC |
 | `5900` | Native VNC | `VNC_PASSWORD` |
 

@@ -137,6 +137,7 @@ echo " Remote Agents Workstation [${INSTANCE_NAME:-default}] starting..."
 echo " - Desktop (noVNC): http://127.0.0.1:${HOST_VNC_WEB_PORT:-6080}/vnc.html?autoconnect=true&resize=scale"
 echo " - Hermes Web UI:   http://127.0.0.1:${HOST_HERMES_WEB_PORT:-9120}  (user: ${WEBAPP_USER})"
 echo " - Hermes API:      http://127.0.0.1:${HOST_HERMES_API_PORT:-8642}/v1  (Bearer API_SERVER_KEY)"
+echo " - Eval Runner API: http://127.0.0.1:${HOST_EVAL_API_PORT:-8700}/run  (Bearer API_SERVER_KEY)"
 echo " - Eval scripts:    /home/dev/eval-scripts  ->  /home/dev/eval-results"
 echo "=========================================="
 
