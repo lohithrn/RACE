@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const outDir = '/home/dev/eval-results';
+const outDir = process.env.EVAL_RESULTS_DIR || '/home/dev/eval-results/verify-desktop';
 fs.mkdirSync(outDir, { recursive: true });
 
 const browser = await chromium.launch({

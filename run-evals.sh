@@ -46,18 +46,10 @@ for i in $(seq 1 30); do
   sleep 2
 done
 
-echo "[3/4] Running Playwright eval scripts in /home/dev/eval-scripts..."
-ENV_FILE="$ENV_FILE_PATH" docker compose -p "$PROJECT_NAME" --env-file "$ENV_FILE_PATH" exec -T -u dev -e DISPLAY=:1 vps bash -lc '
-  shopt -s nullglob
-  for script in /home/dev/eval-scripts/*.mjs /home/dev/eval-scripts/*.js; do
-    echo "-> Running $script"
-    node "$script"
-  done
-  for script in /home/dev/eval-scripts/*.py; do
-    echo "-> Running $script"
-    python3 "$script"
-  done
-'
+echo "[3/4] Running evals via /home/dev/eval-scripts/main.mjs..."
+TARGET_EVAL="${2:-}"
+ENV_FILE="$ENV_FILE_PATH" docker compose -p "$PROJECT_NAME" --env-file "$ENV_FILE_PATH" exec -T -u dev -e DISPLAY=:1 vps \
+  node /home/dev/eval-scripts/main.mjs ${TARGET_EVAL:+"$TARGET_EVAL"}
 
 echo "[4/4] Eval results written to ${RESULTS_DIR}"
 ls -la "$RESULTS_DIR"

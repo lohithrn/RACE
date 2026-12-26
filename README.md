@@ -75,12 +75,22 @@ ssh -L 6080:127.0.0.1:6080 -L 9120:127.0.0.1:9120 -L 8642:127.0.0.1:8642 root@YO
 
 ## 4. Playwright Evals & Prompt API (CI/CD)
 
-Run local eval scripts and tear down cleanly:
+Each eval lives in its own folder under `eval-scripts/` with a `run.mjs`, `run.js`, `run.py`, or `run.sh` entrypoint, listed in `eval-scripts/main.mjs`:
+
+```text
+eval-scripts/
+  main.mjs               # script registry + writes eval-results/summary.json
+  verify-desktop/
+    run.mjs              # sample Playwright eval (Node, Python, or Bash)
+```
+
+Run all evals (or one folder by name) and tear down cleanly:
 
 ```bash
 chmod +x run-evals.sh
-./run-evals.sh          # runs ./eval-scripts on default instance -> ./eval-results
-./run-evals.sh evals    # runs against the 'evals' instance
+./run-evals.sh                      # runs all folders listed in eval-scripts/main.mjs
+./run-evals.sh default verify-desktop  # runs a single eval folder
+./run-evals.sh evals                # runs against the 'evals' instance
 ```
 
 Invoke the container via HTTP prompt API (`:8642`):
@@ -89,7 +99,7 @@ Invoke the container via HTTP prompt API (`:8642`):
 curl -X POST http://127.0.0.1:8642/v1/runs \
   -H "Authorization: Bearer $API_SERVER_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"input": "Run /home/dev/eval-scripts/verify-desktop.mjs and report results"}'
+  -d '{"input": "Run node /home/dev/eval-scripts/main.mjs and report results"}'
 ```
 
 GitHub Actions workflow is included at `.github/workflows/evals.yml`.
