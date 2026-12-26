@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Ensure mounted volumes exist and are owned by dev
+for d in /home/dev/workspace /home/dev/shared /home/dev/eval-scripts /home/dev/eval-results /home/dev/.hermes /home/dev/.claude /home/dev/.codex /home/dev/.grokbot /home/dev/.config/rclone /home/dev/.config/google-chrome /home/dev/.vnc; do
+  mkdir -p "$d"
+  if [ "$(stat -c '%u' "$d" 2>/dev/null || echo 0)" != "1000" ]; then
+    chown -R dev:dev "$d" 2>/dev/null || true
+  fi
+done
+
+# Persist Claude Code state file inside the mounted .claude volume
+if [ ! -L /home/dev/.claude.json ]; then
+  if [ -f /home/dev/.claude.json ]; then
+    mv /home/dev/.claude.json /home/dev/.claude/.claude.json
+  fi
+  ln -sfn /home/dev/.claude/.claude.json /home/dev/.claude.json
+  chown -h dev:dev /home/dev/.claude.json
+fi
+
+# Require explicit VNC and Hermes Webapp passwords (fail closed)
+: "${VNC_PASSWORD:?VNC_PASSWORD must be set in .env}"
+: "${HERMES_WEBAPP_PASS:?HERMES_WEBAPP_PASS must be set in .env}"
+WEBAPP_USER="${HERMES_WEBAPP_USER:-admin}"
+
+# Set VNC password (VNC protocol uses up to 8 characters)
+x11vnc -storepasswd "${VNC_PASSWORD:0:8}" /home/dev/.vnc/passwd >/dev/null
+chown dev:dev /home/dev/.vnc/passwd
+chmod 600 /home/dev/.vnc/passwd
+
+# Set Linux user password if provided
+if [ -n "${DEV_PASSWORD:-}" ]; then
+  if command -v chpasswd >/dev/null 2>&1; then
+    printf 'dev:%s\n' "$DEV_PASSWORD" | chpasswd
+  elif command -v usermod >/dev/null 2>&1 && command -v openssl >/dev/null 2>&1; then
+    usermod -p "$(openssl passwd -6 "$DEV_PASSWORD")" dev
+  fi
+fi
+
+# Configure XFCE desktop icons (clean grid, trusted launchers, hide system icons) on startup
+mkdir -p /home/dev/.config/autostart /home/dev/.config/xfce4/desktop
+if [ ! -f /home/dev/.config/xfce4/desktop/icons.screen0-1424x857.rc ]; then
+cat << 'EOF' > /home/dev/.config/xfce4/desktop/icons.screen0-1424x857.rc
+[xfdesktop-version-4.10.3+-rcfile_format]
+4.10.3+=true
+
+[/home/dev/Desktop/hermes.desktop]
+row=0
+col=0
+
+[/home/dev/Desktop/chatgpt.desktop]
+row=1
+col=0
+
+[/home/dev/Desktop/claude.desktop]
+row=2
+col=0
+
+[/home/dev/Desktop/grok-bot.desktop]
+row=3
+col=0
+
+[/home/dev/Desktop/google-chrome.desktop]
+row=0
+col=1
+
+[/home/dev/Desktop/muse.desktop]
+row=1
+col=1
+
+[/home/dev/Desktop/antigravity.desktop]
+row=2
+col=1
+
+[/home/dev/Desktop/antigravity-ide.desktop]
+row=3
+col=1
+EOF
+ln -sfn /home/dev/.config/xfce4/desktop/icons.screen0-1424x857.rc /home/dev/.config/xfce4/desktop/icons.screen.latest.rc
+fi
+chown -R dev:dev /home/dev/.config/xfce4
+cat << 'EOF' > /home/dev/.config/autostart/desktop-polish.desktop
+[Desktop Entry]
+Type=Application
+Name=Desktop Polish
+Exec=/bin/bash -lc 'sleep 2; for f in /home/dev/Desktop/*.desktop; do gio set "$f" metadata::trusted true 2>/dev/null || true; done; xfconf-query -c xfce4-desktop -p /desktop-icons/file-icons/show-home -n -t bool -s false 2>/dev/null || true; xfconf-query -c xfce4-desktop -p /desktop-icons/file-icons/show-filesystem -n -t bool -s false 2>/dev/null || true; xfconf-query -c xfce4-desktop -p /desktop-icons/file-icons/show-trash -n -t bool -s false 2>/dev/null || true; xfdesktop --reload 2>/dev/null || true'
+Hidden=false
+NoDisplay=true
+EOF
+chown -R dev:dev /home/dev/.config/autostart
+
+# Write rclone Cloudflare R2 config when R2 credentials are set
+if [ -n "${R2_BUCKET:-}" ] && [ -n "${R2_ENDPOINT:-}" ] && [ -n "${R2_ACCESS_KEY_ID:-}" ] && [ -n "${R2_SECRET_ACCESS_KEY:-}" ]; then
+  cat << EOF > /home/dev/.config/rclone/rclone.conf
+[r2]
+type = s3
+provider = Cloudflare
+access_key_id = ${R2_ACCESS_KEY_ID}
+secret_access_key = ${R2_SECRET_ACCESS_KEY}
+endpoint = ${R2_ENDPOINT}
+acl = private
+no_check_bucket = true
+EOF
+  chown dev:dev /home/dev/.config/rclone/rclone.conf
+  chmod 600 /home/dev/.config/rclone/rclone.conf
+fi
+
+# Configure Hermes Webapp, API Server (:8642), and Chrome default browser as dev
+if [ -n "${API_SERVER_KEY:-}" ] && [ "${#API_SERVER_KEY}" -ge 16 ]; then
+  touch /home/dev/.hermes/.env
+  grep -v '^API_SERVER_KEY=' /home/dev/.hermes/.env > /home/dev/.hermes/.env.tmp 2>/dev/null || true
+  printf 'API_SERVER_KEY=%s\n' "$API_SERVER_KEY" >> /home/dev/.hermes/.env.tmp
+  mv /home/dev/.hermes/.env.tmp /home/dev/.hermes/.env
+  chown dev:dev /home/dev/.hermes/.env
+  chmod 600 /home/dev/.hermes/.env
+fi
+
+su - dev -c "
+  export PATH=\"/home/dev/.local/bin:\$PATH\"
+  hermes config set webapp.enabled true >/dev/null 2>&1 || true
+  hermes config set webapp.host 0.0.0.0 >/dev/null 2>&1 || true
+  hermes config set webapp.port 9120 >/dev/null 2>&1 || true
+  if [ -n \"${API_SERVER_KEY:-}\" ] && [ \"\${#API_SERVER_KEY}\" -ge 16 ]; then
+    hermes config set platforms.api_server.enabled true >/dev/null 2>&1 || true
+    hermes config set platforms.api_server.host 0.0.0.0 >/dev/null 2>&1 || true
+    hermes config set platforms.api_server.port 8642 >/dev/null 2>&1 || true
+  fi
+  if [ ! -d /home/dev/.hermes/hermes-agent/apps/desktop/release ]; then
+    hermes desktop --build-only >/dev/null 2>&1 || true
+  fi
+  xdg-settings set default-web-browser google-chrome.desktop >/dev/null 2>&1 || true
+"
+printf '%s\n' "$HERMES_WEBAPP_PASS" | su - dev -c "export PATH=\"/home/dev/.local/bin:\$PATH\"; hermes webapp password --username '${WEBAPP_USER}' --password-stdin >/dev/null 2>&1 || true"
+
+echo "=========================================="
+echo " Remote Agents Workstation [${INSTANCE_NAME:-default}] starting..."
+echo " - Desktop (noVNC): http://127.0.0.1:${HOST_VNC_WEB_PORT:-6080}/vnc.html?autoconnect=true&resize=scale"
+echo " - Hermes Web UI:   http://127.0.0.1:${HOST_HERMES_WEB_PORT:-9120}  (user: ${WEBAPP_USER})"
+echo " - Hermes API:      http://127.0.0.1:${HOST_HERMES_API_PORT:-8642}/v1  (Bearer API_SERVER_KEY)"
+echo " - Eval scripts:    /home/dev/eval-scripts  ->  /home/dev/eval-results"
+echo "=========================================="
+
+exec "$@"

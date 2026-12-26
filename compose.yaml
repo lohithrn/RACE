@@ -1,0 +1,58 @@
+name: remote-agents-setup
+
+services:
+  vps:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: remote-agents-setup:latest
+    shm_size: "2gb"
+    restart: unless-stopped
+    cap_add:
+      - SYS_ADMIN
+    security_opt:
+      - apparmor:unconfined
+    devices:
+      - /dev/fuse:/dev/fuse
+    env_file:
+      - ${ENV_FILE:-.env}
+    environment:
+      - INSTANCE_NAME=${INSTANCE_NAME:-default}
+      - HOST_VNC_WEB_PORT=${VNC_WEB_PORT:-6080}
+      - HOST_HERMES_WEB_PORT=${HERMES_WEB_PORT:-9120}
+      - HOST_HERMES_API_PORT=${HERMES_API_PORT:-8642}
+      - HOST_AUDIO_PORT=${AUDIO_PORT:-6090}
+      - ENABLE_AUDIO=${ENABLE_AUDIO:-false}
+    ports:
+      - "127.0.0.1:${VNC_WEB_PORT:-6080}:6080"
+      - "127.0.0.1:${HERMES_WEB_PORT:-9120}:9120"
+      - "127.0.0.1:${HERMES_API_PORT:-8642}:8642"
+      - "127.0.0.1:${AUDIO_PORT:-6090}:6090"
+      - "127.0.0.1:${VNC_PORT:-5900}:5900"
+    volumes:
+      - ${EVAL_SCRIPTS_DIR:-./eval-scripts}:/home/dev/eval-scripts
+      - ${EVAL_RESULTS_DIR:-./eval-results}:/home/dev/eval-results
+      - ${HOST_WORKSPACE_DIR:-vps_workspace}:/home/dev/workspace
+      - ${HOST_DISK_DIR:-vps_host_disk}:/home/dev/host-disk
+      - vps_hermes:/home/dev/.hermes
+      - vps_claude:/home/dev/.claude
+      - vps_codex:/home/dev/.codex
+      - vps_grokbot:/home/dev/.grokbot
+      - vps_chrome:/home/dev/.config/google-chrome
+      - vps_rclone:/home/dev/.config/rclone
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:6080/vnc.html >/dev/null && curl -fsS http://127.0.0.1:9120/login >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+volumes:
+  vps_workspace:
+  vps_host_disk:
+  vps_hermes:
+  vps_claude:
+  vps_codex:
+  vps_grokbot:
+  vps_chrome:
+  vps_rclone:

@@ -1,0 +1,43 @@
+name: GUI & Agent Evals
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create CI .env
+        run: |
+          cat << EOF > .env
+          HERMES_WEBAPP_USER=admin
+          HERMES_WEBAPP_PASS=${{ secrets.HERMES_WEBAPP_PASS || 'ci-eval-pass-only' }}
+          VNC_PASSWORD=${{ secrets.VNC_PASSWORD || 'cieval8c' }}
+          DEV_PASSWORD=${{ secrets.DEV_PASSWORD || 'ci-eval-dev-pass' }}
+          API_SERVER_KEY=${{ secrets.API_SERVER_KEY || 'ci-eval-api-key-min-16-chars' }}
+          R2_ENDPOINT=${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET=${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID=${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY=${{ secrets.R2_SECRET_ACCESS_KEY }}
+          EOF
+          chmod 600 .env
+
+      - name: Build & Run Evals
+        run: |
+          chmod +x run-evals.sh
+          docker compose build
+          SHUTDOWN=1 ./run-evals.sh
+
+      - name: Upload Eval Screenshots & Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: eval-results/
+          retention-days: 14
