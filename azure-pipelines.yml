@@ -1,0 +1,67 @@
+# Manual-only Azure DevOps pipeline (never runs automatically on push or PR)
+trigger: none
+pr: none
+
+parameters:
+  - name: eval_tests
+    displayName: Eval folders to run (* for all, or comma-separated)
+    type: string
+    default: '*'
+  - name: prompt
+    displayName: Prompt passed to eval scripts (EVAL_PROMPT)
+    type: string
+    default: 'Run RACE eval checks'
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+steps:
+  - checkout: self
+
+  - bash: |
+      set -euo pipefail
+      pick() {
+        local val="${1:-}" def="${2:-}"
+        case "$val" in ""|\$\(*\)) printf '%s' "$def" ;; *) printf '%s' "$val" ;; esac
+      }
+      cat << EOF > .env
+      INSTANCE_NAME=azdo-ci
+      HERMES_WEBAPP_USER=admin
+      HERMES_WEBAPP_PASS=$(pick "${HERMES_WEBAPP_PASS:-}" "ci-eval-pass-only")
+      VNC_PASSWORD=$(pick "${VNC_PASSWORD:-}" "cieval8c")
+      DEV_PASSWORD=$(pick "${DEV_PASSWORD:-}" "ci-eval-dev-pass")
+      API_SERVER_KEY=$(pick "${API_SERVER_KEY:-}" "ci-eval-api-key-min-16-chars")
+      ENABLE_AUDIO=false
+      R2_ENDPOINT=$(pick "${R2_ENDPOINT:-}" "")
+      R2_BUCKET=$(pick "${R2_BUCKET:-}" "")
+      R2_ACCESS_KEY_ID=$(pick "${R2_ACCESS_KEY_ID:-}" "")
+      R2_SECRET_ACCESS_KEY=$(pick "${R2_SECRET_ACCESS_KEY:-}" "")
+      EOF
+      chmod 600 .env
+    displayName: 'Create pipeline .env'
+
+  - bash: |
+      set -euo pipefail
+      mkdir -p eval-results
+      docker compose build
+      docker compose up -d --wait
+    displayName: 'Build and start RACE container'
+
+  - bash: |
+      set -euo pipefail
+      docker compose exec -T -u dev -e DISPLAY=:1 -e EVAL_PROMPT='${{ parameters.prompt }}' vps \
+        node /home/dev/eval-scripts/main.mjs '${{ parameters.eval_tests }}'
+    displayName: 'Run Playwright / RACE evals'
+
+  - task: PublishPipelineArtifact@1
+    condition: always()
+    inputs:
+      targetPath: '$(System.DefaultWorkingDirectory)/eval-results'
+      artifact: 'eval-results'
+      publishLocation: 'pipeline'
+    displayName: 'Publish eval screenshots and summary'
+
+  - bash: |
+      docker compose down || true
+    condition: always()
+    displayName: 'Stop RACE container'
