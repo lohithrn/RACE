@@ -4,7 +4,7 @@ services:
   vps:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: docker/Dockerfile
     image: remote-agents-setup:latest
     shm_size: "2gb"
     restart: unless-stopped

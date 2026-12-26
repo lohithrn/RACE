@@ -198,10 +198,10 @@ RUN CHROME_ICON="$(find /opt/pw-browsers /opt/google/chrome -name 'product_logo_
     && chmod +x /home/dev/Desktop/*.desktop
 
 USER root
-COPY supervisord.conf /etc/supervisor/conf.d/vps-stack.conf
-COPY entrypoint.sh /usr/local/bin/entrypoint.sh
-COPY rclone-mount.sh /usr/local/bin/rclone-mount.sh
-COPY audio-server.py /usr/local/bin/audio-server.py
+COPY docker/supervisord.conf /etc/supervisor/conf.d/vps-stack.conf
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY docker/rclone-mount.sh /usr/local/bin/rclone-mount.sh
+COPY docker/audio-server.py /usr/local/bin/audio-server.py
 RUN chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/rclone-mount.sh /usr/local/bin/audio-server.py
 
 EXPOSE 6080 5900 9120 8642 6090
