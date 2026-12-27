@@ -5,10 +5,16 @@ import path from 'node:path';
 const require = createRequire(import.meta.url);
 
 function loadPlaywright() {
+  const home = process.env.HOME || '';
   const candidates = [
     '/usr/lib/node_modules/playwright',
     '/usr/local/lib/node_modules/playwright',
+    `${home}/.node/lib/node_modules/playwright`,
+    `${home}/.node/lib/node_modules/playwright-core`,
+    '/opt/homebrew/lib/node_modules/playwright',
+    '/opt/homebrew/lib/node_modules/playwright-core',
     'playwright',
+    'playwright-core',
   ];
   for (const mod of candidates) {
     try {
@@ -17,7 +23,7 @@ function loadPlaywright() {
       // try next
     }
   }
-  throw new Error('Playwright module not found');
+  throw new Error('Playwright module not found (install playwright-core or run inside RACE container)');
 }
 
 const BOT_PATTERNS = [
@@ -273,7 +279,13 @@ export async function runRealEstateGoal(callerUrl) {
   const promptUsed = promptOverride || goalSpec.prompt;
 
   const { chromium } = loadPlaywright();
-  const execPath = fs.existsSync('/usr/local/bin/google-chrome') ? '/usr/local/bin/google-chrome' : undefined;
+  const cdpUrl = (params.cdpUrl || process.env.EVAL_CDP_URL || 'http://127.0.0.1:9222').trim();
+  const chromeCandidates = [
+    '/usr/local/bin/google-chrome',
+    '/opt/google/chrome/google-chrome',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  ];
+  const execPath = chromeCandidates.find((p) => fs.existsSync(p));
 
   const platforms = [
     { key: 'realtor', label: 'Realtor.com (Real Assist)', url: goalSpec.urls.realtor },
@@ -290,20 +302,39 @@ export async function runRealEstateGoal(callerUrl) {
 
     for (let t = 1; t <= trials; t++) {
       let context;
+      let cdpBrowser;
+      let page;
       const started = Date.now();
       let ttfrMs = null;
       let shotFile = `${plat.key}-trial-${t}.png`;
       let humanAssisted = false;
       let humanWaitMs = 0;
       try {
-        context = await chromium.launchPersistentContext(profileDir, {
-          executablePath: execPath,
-          headless,
-          viewport: { width: 1366, height: 820 },
-          userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-          args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-blink-features=AutomationControlled'],
-        });
-        const page = context.pages()[0] || (await context.newPage());
+        try {
+          cdpBrowser = await chromium.connectOverCDP(cdpUrl, { timeout: 2000 });
+          context = cdpBrowser.contexts()[0] || (await cdpBrowser.newContext({ viewport: { width: 1366, height: 820 } }));
+          page = await context.newPage();
+        } catch {
+          cdpBrowser = null;
+          context = await chromium.launchPersistentContext(profileDir, {
+            executablePath: execPath,
+            headless,
+            ignoreDefaultArgs: ['--enable-automation'],
+            viewport: { width: 1366, height: 820 },
+            args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-blink-features=AutomationControlled'],
+          });
+          await context.addInitScript(() => {
+            Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+          });
+          page = context.pages()[0] || (await context.newPage());
+        }
+
+        const origin = new URL(plat.url).origin;
+        if (!cdpBrowser && t === 1) {
+          await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => null);
+          await page.waitForTimeout(1500);
+        }
+
         const resp = await page.goto(plat.url, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => null);
         const httpStatus = resp ? resp.status() : null;
         await page.waitForTimeout(3500);
@@ -391,7 +422,12 @@ export async function runRealEstateGoal(callerUrl) {
           pageTitle: '',
         });
       } finally {
-        if (context) await context.close().catch(() => {});
+        if (cdpBrowser) {
+          if (page) await page.close().catch(() => {});
+          await cdpBrowser.close().catch(() => {});
+        } else if (context) {
+          await context.close().catch(() => {});
+        }
       }
     }
 
