@@ -319,7 +319,8 @@ class Handler(BaseHTTPRequestHandler):
         prompt = str(body.get("prompt", "") or "").strip()
         goal = str(body.get("goal", "") or "").strip()
         run_hermes = bool(body.get("run_hermes", False))
-        params = body.get("params") if isinstance(body.get("params"), dict) else {}
+        raw_params = body.get("params")
+        params: dict = raw_params if isinstance(raw_params, dict) else {}
 
         if not eval_tests and not prompt and not goal:
             self._send_json(400, {"ok": False, "error": "Provide 'eval_tests' (e.g. '*' or 'verify-desktop'), 'goal', and/or 'prompt'"})
