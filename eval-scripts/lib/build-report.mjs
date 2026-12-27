@@ -16,6 +16,51 @@ const PLATFORMS = [
   { key: 'redfin', label: 'Redfin', short: 'Redfin', fillClass: 'fill-redfin', color: '#111111' },
 ];
 
+const METRIC_DOCS = {
+  all: {
+    slug: 'all',
+    short: 'Benchmarks',
+    title: 'All English Queries & 3-Platform Screenshots',
+    why: 'Browse every natural-language buyer goal sent to Realtor.com RealAssist, Zillow, and Redfin, compare their 3 side-by-side screenshots, and click any metric pill above to explain & filter by that benchmark.',
+    formula: 'Composite = 30% pass^3 + 25% ConstraintAccuracy + 20% EvaluableRate + 15% DataRichness + 10% SpeedScore',
+  },
+  'pass-k': {
+    slug: 'pass-k',
+    short: 'pass^k',
+    title: '1. pass^k Consistency (pass^1 → pass^2 → pass^3)',
+    why: 'Measures repeatability across k independent runs of the exact same English goal. A flaky agent that passes 70% once drops to 0.7³ = 34% on pass^3, proving whether the assistant is production-reliable.',
+    formula: 'pass^k = (passed_trials / total_trials) ^ k',
+  },
+  'constraint-accuracy': {
+    slug: 'constraint-accuracy',
+    short: 'Constraint Accuracy',
+    title: '2. Constraint Accuracy (Hard Buyer Filters)',
+    why: 'Measures whether the website AI actually obeyed every hard constraint in the English query (beds, minimum acreage, max price, property type) instead of silently relaxing "5 acres" to "4 acres" or dropping filters.',
+    formula: 'ConstraintAccuracy = (constraints_verified / total_constraints_in_goal) × 100%',
+  },
+  'evaluable-rate': {
+    slug: 'evaluable-rate',
+    short: 'Evaluable Rate',
+    title: '3. Evaluable Rate (PASS / FAIL / UNABLE Separation)',
+    why: 'Separates real AI failures (FAIL: site loaded cleanly but missed the query constraints) from infrastructure/anti-bot blocks (UNABLE: CAPTCHA, blank interstitial, or stalled AI drawer).',
+    formula: 'EvaluableRate = ((total_trials - unable_trials) / total_trials) × 100%',
+  },
+  'data-richness': {
+    slug: 'data-richness',
+    short: 'Data Richness',
+    title: '4. Structured Data Richness Score',
+    why: 'Checks how completely the returned property cards expose the 6 core fields needed by buyers and downstream agents: price, beds, baths, lot size/sqft, address, and listing URL.',
+    formula: 'DataRichness = avg_over_cards(fields_present / 6) × 100%',
+  },
+  'speed-ttfr': {
+    slug: 'speed-ttfr',
+    short: 'Speed & TTFR',
+    title: '5. Speed & Time-to-First-Result (TTFR)',
+    why: 'Measures real wall-clock latency from submitting the English query to the moment property cards or AI answers become visible on screen (TTFR) plus full completion time.',
+    formula: 'SpeedScore = clamp(0, 100, 100 - (avgLatencyMs / 35000) × 100)',
+  },
+};
+
 function avg(arr) {
   return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
 }
@@ -58,16 +103,9 @@ function summarizePlatform(goalResults, platKey) {
   };
 }
 
-function buildPassKChart(platStats) {
-  // SVG line + race chart for k=1, k=2, k=3
-  const W = 720;
-  const H = 220;
-  const padL = 56;
-  const padR = 40;
-  const padT = 20;
-  const padB = 34;
-  const plotW = W - padL - padR;
-  const plotH = H - padT - padB;
+function buildPassKSvg(platStats) {
+  const W = 620, H = 210, padL = 50, padR = 30, padT = 18, padB = 32;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
   const xs = [padL, padL + plotW * 0.5, padL + plotW];
   const yOf = (pct) => padT + plotH - (Math.max(0, Math.min(100, pct)) / 100) * plotH;
 
@@ -79,51 +117,45 @@ function buildPassKChart(platStats) {
     })
     .join('');
 
-  const xLabels = ['pass^1 (Single Run)', 'pass^2 (2-Run)', 'pass^3 (3-Run)']
-    .map((lbl, i) => `<text x="${xs[i]}" y="${H - 8}" text-anchor="middle" font-size="12" font-weight="700" fill="#111111">${esc(lbl)}</text>`)
+  const xLabels = ['pass^1 (1 Run)', 'pass^2 (2 Runs)', 'pass^3 (3 Runs)']
+    .map((lbl, i) => `<text x="${xs[i]}" y="${H - 8}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111111">${esc(lbl)}</text>`)
     .join('');
 
   const lines = platStats
     .map((p, idx) => {
       const ys = [yOf(p.passAt1Pct), yOf(p.passAt2Pct), yOf(p.passCubedPct)];
-      const offset = (idx - 1) * 2; // subtle vertical separation if tied
+      const offset = (idx - 1) * 2;
       const pts = xs.map((x, i) => `${x},${ys[i] + offset}`).join(' ');
-      const dots = xs
-        .map((x, i) => `<circle cx="${x}" cy="${ys[i] + offset}" r="5" fill="${p.color}" stroke="#ffffff" stroke-width="2"/>`)
-        .join('');
+      const dots = xs.map((x, i) => `<circle cx="${x}" cy="${ys[i] + offset}" r="5" fill="${p.color}" stroke="#ffffff" stroke-width="2"/>`).join('');
       return `<polyline fill="none" stroke="${p.color}" stroke-width="3.5" points="${pts}"/>${dots}`;
     })
     .join('');
 
-  const raceBars = [...platStats]
-    .sort((a, b) => b.passCubedPct - a.passCubedPct)
-    .map(
-      (p, idx) => `
-      <div class="bar-row">
-        <div class="bar-label"><span><strong>#${idx + 1}</strong> ${esc(p.label)}</span><strong>pass^1: ${p.passAt1Pct}% &rarr; pass^2: ${p.passAt2Pct}% &rarr; pass^3: ${p.passCubedPct}%</strong></div>
-        <div class="bar-track"><div class="bar-fill ${p.fillClass}" style="width:${Math.max(3, p.passCubedPct)}%"></div></div>
-      </div>`
-    )
-    .join('');
-
-  const legend = platStats
-    .map((p) => `<span><span class="dot" style="background:${p.color}"></span>${esc(p.label)}</span>`)
-    .join('');
-
-  return `
-    <div class="chart-head">
-      <h3>pass^k Reliability Curve &amp; Race</h3>
-      <div class="chart-legend">${legend}</div>
-    </div>
-    <div class="grid-2" style="margin-bottom:0; align-items:center;">
-      <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">${grid}${xLabels}${lines}</svg>
-      <div>${raceBars}</div>
-    </div>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">${grid}${xLabels}${lines}</svg>`;
 }
 
-function buildOutcomeMixChart(platStats) {
-  const rows = platStats
-    .map((p) => {
+function buildMetricBarsSvg(platStats, sortFn, valueFn, widthFn) {
+  const sorted = [...platStats].sort(sortFn);
+  const W = 560, H = 175;
+  const rows = sorted
+    .map((p, idx) => {
+      const y = 20 + idx * 50;
+      const w = Math.max(8, Math.min(340, (widthFn(p) / 100) * 340));
+      return `
+        <text x="8" y="${y + 16}" font-size="12.5" font-weight="700" fill="#111111">#${idx + 1} ${esc(p.short)}</text>
+        <rect x="135" y="${y + 3}" width="340" height="18" rx="9" fill="#f1ece6"/>
+        <rect x="135" y="${y + 3}" width="${w}" height="18" rx="9" fill="${p.color}"/>
+        <text x="486" y="${y + 16}" font-size="12.5" font-weight="800" fill="#111111">${esc(valueFn(p))}</text>
+      `;
+    })
+    .join('');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">${rows}</svg>`;
+}
+
+function buildOutcomeStackedHtml(platStats) {
+  return [...platStats]
+    .sort((a, b) => b.unblockedRatePct - a.unblockedRatePct)
+    .map((p, idx) => {
       const total = Math.max(1, p.passTotal + p.failTotal + p.unableTotal);
       const wP = (p.passTotal / total) * 100;
       const wF = (p.failTotal / total) * 100;
@@ -131,85 +163,22 @@ function buildOutcomeMixChart(platStats) {
       return `
         <div class="bar-row">
           <div class="bar-label">
-            <span><strong>${esc(p.label)}</strong></span>
-            <span>${p.passTotal} PASS / ${p.failTotal} FAIL / ${p.unableTotal} UNABLE</span>
+            <span><strong>#${idx + 1} ${esc(p.label)}</strong></span>
+            <span>${p.unblockedRatePct}% Evaluable (${p.passTotal}P / ${p.failTotal}F / ${p.unableTotal}U)</span>
           </div>
           <div style="display:flex; height:14px; border-radius:999px; overflow:hidden; background:#f1ece6;">
-            <div style="width:${wP}%; background:#15803d;" title="PASS ${p.passTotal}"></div>
-            <div style="width:${wF}%; background:#ff3b30;" title="FAIL ${p.failTotal}"></div>
-            <div style="width:${wU}%; background:#d97706;" title="UNABLE ${p.unableTotal}"></div>
+            <div style="width:${wP}%; background:#15803d;"></div>
+            <div style="width:${wF}%; background:#ff3b30;"></div>
+            <div style="width:${wU}%; background:#d97706;"></div>
           </div>
         </div>`;
     })
     .join('');
-
-  return `
-    <div class="chart-head">
-      <h3>Outcome Mix (PASS / FAIL / UNABLE)</h3>
-      <div class="chart-legend">
-        <span><span class="dot" style="background:#15803d"></span>PASS</span>
-        <span><span class="dot" style="background:#ff3b30"></span>FAIL</span>
-        <span><span class="dot" style="background:#d97706"></span>UNABLE</span>
-      </div>
-    </div>${rows}`;
 }
 
-function buildSpeedLatencyChart(platStats) {
-  const maxMs = Math.max(1000, ...platStats.map((p) => p.avgLatencyMs || 0));
-  const rows = [...platStats]
-    .sort((a, b) => a.avgTtfrMs - b.avgTtfrMs)
-    .map((p, idx) => {
-      const ttfrW = Math.max(3, (p.avgTtfrMs / maxMs) * 100);
-      const totW = Math.max(3, (p.avgLatencyMs / maxMs) * 100);
-      return `
-        <div class="bar-row">
-          <div class="bar-label"><span><strong>#${idx + 1}</strong> ${esc(p.label)}</span><strong>TTFR ${p.avgTtfrMs} ms &bull; Total ${p.avgLatencyMs} ms</strong></div>
-          <div class="bar-track" style="margin-bottom:4px;"><div class="bar-fill ${p.fillClass}" style="width:${ttfrW}%"></div></div>
-          <div class="bar-track" style="height:5px;"><div class="bar-fill" style="width:${totW}%; background:#a8a29e;"></div></div>
-        </div>`;
-    })
-    .join('');
-  return `
-    <div class="chart-head">
-      <h3>Speed &amp; Latency Comparison (Lower = Faster)</h3>
-      <div class="muted">Top bar: TTFR • Bottom bar: Full run</div>
-    </div>${rows}`;
-}
-
-function buildAccuracyRichnessChart(platStats) {
-  const W = 760;
-  const H = 175;
-  const barH = 14;
-  const groups = platStats
-    .map((p, i) => {
-      const y0 = 18 + i * 52;
-      const wAcc = Math.max(4, (p.constraintAccuracyPct / 100) * 460);
-      const wRich = Math.max(4, (p.dataRichnessPct / 100) * 460);
-      return `
-        <text x="10" y="${y0 + 13}" font-size="12" font-weight="700" fill="#111111">${esc(p.label)}</text>
-        <rect x="200" y="${y0}" width="460" height="${barH}" rx="4" fill="#f1ece6"/>
-        <rect x="200" y="${y0}" width="${wAcc}" height="${barH}" rx="4" fill="#ff3b30"/>
-        <text x="670" y="${y0 + 11}" font-size="11" font-weight="700" fill="#111111">Acc ${p.constraintAccuracyPct}%</text>
-        <rect x="200" y="${y0 + 19}" width="460" height="${barH}" rx="4" fill="#f1ece6"/>
-        <rect x="200" y="${y0 + 19}" width="${wRich}" height="${barH}" rx="4" fill="#111111"/>
-        <text x="670" y="${y0 + 30}" font-size="11" font-weight="700" fill="#57534e">Rich ${p.dataRichnessPct}%</text>
-      `;
-    })
-    .join('');
-  return `
-    <div class="chart-head">
-      <h3>Constraint Accuracy vs Structured Data Richness</h3>
-      <div class="chart-legend">
-        <span><span class="dot" style="background:#ff3b30"></span>Constraint Accuracy %</span>
-        <span><span class="dot" style="background:#111111"></span>Data Richness %</span>
-      </div>
-    </div>
-    <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">${groups}</svg>`;
-}
-
-function renderBenchmarkCard(title, subtitle, platStats, sortFn, valueFn, widthFn) {
-  const sorted = [...platStats].sort(sortFn);
-  const rows = sorted
+function buildRankedBarsHtml(platStats, sortFn, valueFn, widthFn) {
+  return [...platStats]
+    .sort(sortFn)
     .map(
       (p, idx) => `
       <div class="bar-row">
@@ -218,7 +187,31 @@ function renderBenchmarkCard(title, subtitle, platStats, sortFn, valueFn, widthF
       </div>`
     )
     .join('');
-  return `<div class="card"><h3>${esc(title)}</h3><div class="muted">${esc(subtitle)}</div>${rows}</div>`;
+}
+
+function renderSection({ id, numLabel, doc, leftVisualHtml, rightBarsHtml, takeaway }) {
+  const legend = PLATFORMS.map((p) => `<span><span class="dot" style="background:${p.color}"></span>${esc(p.label)}</span>`).join('');
+  return `
+    <section class="bench-section" id="sec-${esc(id)}">
+      <div class="bench-top">
+        <div>
+          <div class="bench-num">${esc(numLabel)}</div>
+          <h3>${esc(doc.title)}</h3>
+          <div class="bench-desc">${esc(doc.why)}</div>
+          <div class="formula-box">${esc(doc.formula)}</div>
+        </div>
+        <div class="bench-actions">
+          <a class="cta-ghost" href="report.html?metric=${encodeURIComponent(id)}">Link Section</a>
+          <a class="cta-btn" href="queries.html?metric=${encodeURIComponent(id)}">Inspect Queries for ${esc(doc.short)} &rarr;</a>
+        </div>
+      </div>
+      <div class="chart-legend">${legend}</div>
+      <div class="bench-grid">
+        <div>${leftVisualHtml}</div>
+        <div>${rightBarsHtml}</div>
+      </div>
+      <div class="explain-note"><strong>Takeaway:</strong> ${esc(takeaway)}</div>
+    </section>`;
 }
 
 function comparePair(a, b) {
@@ -247,8 +240,9 @@ function comparePair(a, b) {
 }
 
 export function buildReport(resultsRoot) {
-  const templatePath = path.join(path.dirname(new URL(import.meta.url).pathname), 'report-template.html');
-  const template = fs.readFileSync(templatePath, 'utf8');
+  const libDir = path.dirname(new URL(import.meta.url).pathname);
+  const reportTpl = fs.readFileSync(path.join(libDir, 'report-template.html'), 'utf8');
+  const queriesTpl = fs.readFileSync(path.join(libDir, 'queries-template.html'), 'utf8');
 
   const dirs = fs
     .readdirSync(resultsRoot, { withFileTypes: true })
@@ -299,12 +293,53 @@ export function buildReport(resultsRoot) {
     )
     .join('');
 
-  const fiveBenchmarkCards = [
-    renderBenchmarkCard('1. pass^3 (3-Run Consistency)', 'Probability all 3 trials PASS', platStats, (a, b) => b.passCubedPct - a.passCubedPct, (p) => `${p.passCubedPct}%`, (p) => p.passCubedPct),
-    renderBenchmarkCard('2. Constraint Accuracy', 'Beds, acres, price, keywords', platStats, (a, b) => b.constraintAccuracyPct - a.constraintAccuracyPct, (p) => `${p.constraintAccuracyPct}%`, (p) => p.constraintAccuracyPct),
-    renderBenchmarkCard('3. Evaluable Rate', '100% minus UNABLE rate', platStats, (a, b) => b.unblockedRatePct - a.unblockedRatePct, (p) => `${p.unblockedRatePct}%`, (p) => p.unblockedRatePct),
-    renderBenchmarkCard('4. Data Richness', 'Price, beds, baths, lot, address, URL', platStats, (a, b) => b.dataRichnessPct - a.dataRichnessPct, (p) => `${p.dataRichnessPct}%`, (p) => p.dataRichnessPct),
-    renderBenchmarkCard('5. Speed Score (TTFR)', 'Faster time-to-first-result ranks #1', platStats, (a, b) => a.avgTtfrMs - b.avgTtfrMs, (p) => `${p.avgTtfrMs} ms`, (p) => p.speedScore),
+  const topPassK = [...platStats].sort((a, b) => b.passCubedPct - a.passCubedPct)[0];
+  const topAcc = [...platStats].sort((a, b) => b.constraintAccuracyPct - a.constraintAccuracyPct)[0];
+  const topEval = [...platStats].sort((a, b) => b.unblockedRatePct - a.unblockedRatePct)[0];
+  const topRich = [...platStats].sort((a, b) => b.dataRichnessPct - a.dataRichnessPct)[0];
+  const topSpeed = [...platStats].sort((a, b) => a.avgTtfrMs - b.avgTtfrMs)[0];
+
+  const benchmarkSections = [
+    renderSection({
+      id: 'pass-k',
+      numLabel: 'Benchmark Section 1 of 5',
+      doc: METRIC_DOCS['pass-k'],
+      leftVisualHtml: buildPassKSvg(platStats),
+      rightBarsHtml: buildRankedBarsHtml(platStats, (a, b) => b.passCubedPct - a.passCubedPct, (p) => `pass^1: ${p.passAt1Pct}% → pass^3: ${p.passCubedPct}%`, (p) => p.passCubedPct),
+      takeaway: `${topPassK.label} leads pass^3 consistency at ${topPassK.passCubedPct}% across evaluated goals.`,
+    }),
+    renderSection({
+      id: 'constraint-accuracy',
+      numLabel: 'Benchmark Section 2 of 5',
+      doc: METRIC_DOCS['constraint-accuracy'],
+      leftVisualHtml: buildMetricBarsSvg(platStats, (a, b) => b.constraintAccuracyPct - a.constraintAccuracyPct, (p) => `${p.constraintAccuracyPct}%`, (p) => p.constraintAccuracyPct),
+      rightBarsHtml: buildRankedBarsHtml(platStats, (a, b) => b.constraintAccuracyPct - a.constraintAccuracyPct, (p) => `${p.constraintAccuracyPct}% match`, (p) => p.constraintAccuracyPct),
+      takeaway: `${topAcc.label} ranks #1 on strict filter fidelity (${topAcc.constraintAccuracyPct}%). Click "Inspect Queries" to see exact OK vs MISS filters.`,
+    }),
+    renderSection({
+      id: 'evaluable-rate',
+      numLabel: 'Benchmark Section 3 of 5',
+      doc: METRIC_DOCS['evaluable-rate'],
+      leftVisualHtml: buildMetricBarsSvg(platStats, (a, b) => b.unblockedRatePct - a.unblockedRatePct, (p) => `${p.unblockedRatePct}%`, (p) => p.unblockedRatePct),
+      rightBarsHtml: buildOutcomeStackedHtml(platStats),
+      takeaway: `${topEval.label} stayed evaluable on ${topEval.unblockedRatePct}% of runs (${topEval.unableTotal} UNABLE).`,
+    }),
+    renderSection({
+      id: 'data-richness',
+      numLabel: 'Benchmark Section 4 of 5',
+      doc: METRIC_DOCS['data-richness'],
+      leftVisualHtml: buildMetricBarsSvg(platStats, (a, b) => b.dataRichnessPct - a.dataRichnessPct, (p) => `${p.dataRichnessPct}%`, (p) => p.dataRichnessPct),
+      rightBarsHtml: buildRankedBarsHtml(platStats, (a, b) => b.dataRichnessPct - a.dataRichnessPct, (p) => `${p.dataRichnessPct}% fields`, (p) => p.dataRichnessPct),
+      takeaway: `${topRich.label} returned the richest structured property cards (${topRich.dataRichnessPct}% completeness across price/beds/baths/lot/address/url).`,
+    }),
+    renderSection({
+      id: 'speed-ttfr',
+      numLabel: 'Benchmark Section 5 of 5',
+      doc: METRIC_DOCS['speed-ttfr'],
+      leftVisualHtml: buildMetricBarsSvg(platStats, (a, b) => a.avgTtfrMs - b.avgTtfrMs, (p) => `${p.avgTtfrMs} ms`, (p) => p.speedScore),
+      rightBarsHtml: buildRankedBarsHtml(platStats, (a, b) => a.avgTtfrMs - b.avgTtfrMs, (p) => `TTFR ${p.avgTtfrMs} ms • Total ${p.avgLatencyMs} ms`, (p) => p.speedScore),
+      takeaway: `${topSpeed.label} reached first results fastest at ${topSpeed.avgTtfrMs} ms average TTFR.`,
+    }),
   ].join('');
 
   const pairwiseRows = [
@@ -313,37 +348,37 @@ export function buildReport(resultsRoot) {
     comparePair(ranked[0], ranked[2]),
   ].join('');
 
-  const goalRows = goalResults
-    .map((g) => {
+  // Build queries.html rows with inline 3 screenshots + metric lens focus
+  const queryTableRows = goalResults
+    .map((g, idx) => {
       const platList = ['realtor', 'zillow', 'redfin']
         .map((k) => g.platforms?.[k])
         .filter(Boolean)
         .sort((a, b) => b.compositeScore - a.compositeScore);
-      const rankSummary = platList.map((p, idx) => `#${idx + 1} ${p.label} (${p.compositeScore})`).join('<br>');
-      const outcomesAll = ['realtor', 'zillow', 'redfin']
-        .map((k) => g.platforms?.[k]?.outcome || '')
-        .join(',');
+      const rankSummary = platList.map((p, rIdx) => `#${rIdx + 1} ${p.short || p.label} (${p.compositeScore})`).join('<br>');
+      const outcomesAll = ['realtor', 'zillow', 'redfin'].map((k) => g.platforms?.[k]?.outcome || '').join(',');
 
-      const cell = (k) => {
-        const e = g.platforms?.[k];
+      const platformCell = (pMeta) => {
+        const e = g.platforms?.[pMeta.key];
         if (!e) return '—';
-        const outcome = e.outcome || (e.passCubedPct >= 50 ? 'PASS' : e.unblockedRatePct === 0 ? 'UNABLE' : 'FAIL');
-        const reason = e.runs?.find((r) => r.unableReason)?.unableReason;
-        const humanHelped = e.runs?.some((r) => r.humanAssisted);
-        const note = outcome === 'UNABLE' && reason ? ` • ${reason}` : humanHelped ? ' • Human-verified' : '';
-        return `<span class="pill ${outcomeClass(outcome)}">${esc(outcome)}</span>
-          <div class="muted">${e.passCount || 0}P / ${e.failCount || 0}F / ${e.unableCount || 0}U &bull; pass^3 ${e.passCubedPct}%<br>Score ${e.compositeScore} &bull; ${e.avgTtfrMs} ms${esc(note)}</div>`;
+        const outcome = e.outcome || 'FAIL';
+        const firstRun = e.runs?.[0];
+        const shot = e.runs?.find((r) => r.screenshot)?.screenshot;
+        const shotTag = shot
+          ? `<img class="mini-shot" src="${esc(g.goalId)}/${esc(shot)}" alt="${esc(pMeta.label)}" onclick="openShot('${esc(g.goalId)}/${esc(shot)}','${esc(g.goalId)} — ${esc(pMeta.label)} (${esc(outcome)})')">`
+          : `<div class="muted" style="margin-top:6px;">No screenshot</div>`;
+        return `
+          <span class="pill ${outcomeClass(outcome)}">${esc(outcome)}</span>
+          <span class="muted" style="margin-left:4px;">Score <strong>${e.compositeScore}</strong></span>
+          <div class="muted" style="margin-top:3px;">pass^3 ${e.passCubedPct}% &bull; Acc ${e.constraintAccuracyPct}% &bull; ${e.avgTtfrMs} ms</div>
+          ${shotTag}`;
       };
 
-      const shots = [];
       const detailCards = [];
       for (const pMeta of PLATFORMS) {
         const e = g.platforms?.[pMeta.key];
         const firstRun = e?.runs?.[0];
         const shot = e?.runs?.find((r) => r.screenshot)?.screenshot;
-        if (shot) {
-          shots.push(`<a href="${esc(g.goalId)}/${esc(shot)}" onclick="openShot('${esc(g.goalId)}/${esc(shot)}','${esc(g.goalId)} — ${esc(pMeta.label)}'); return false;">${esc(pMeta.key)}.png</a>`);
-        }
         const checksHtml = (firstRun?.constraintChecks || [])
           .map((c) => `<span class="pill ${c.ok ? 'pill-pass' : 'pill-fail'}" style="margin-right:4px;">${esc(c.key)}=${esc(c.expected)} ${c.ok ? 'OK' : 'MISS'}</span>`)
           .join('');
@@ -353,34 +388,33 @@ export function buildReport(resultsRoot) {
         detailCards.push(`
           <div class="shot-card">
             <strong>${esc(pMeta.label)}</strong> <span class="pill ${outcomeClass(e?.outcome)}">${esc(e?.outcome || '—')}</span>
-            <div class="muted" style="margin-top:4px;">Listings: ${firstRun?.listingsCount ?? 0} &bull; Acc: ${e?.constraintAccuracyPct ?? 0}%</div>
-            <div class="muted" style="word-break:break-all; margin-top:4px;">URL: ${esc(firstRun?.landedUrl || e?.url || '')}</div>
+            <div class="muted" style="margin-top:4px;">Listings: ${firstRun?.listingsCount ?? 0} &bull; Acc: ${e?.constraintAccuracyPct ?? 0}% &bull; Rich: ${e?.dataRichnessPct ?? 0}% &bull; TTFR: ${e?.avgTtfrMs ?? 0} ms</div>
+            <div class="muted" style="word-break:break-all; margin-top:4px;">Landed: ${esc(firstRun?.landedUrl || e?.url || '')}</div>
             <div style="margin-top:6px;">${checksHtml}</div>
             ${imgHtml}
           </div>`);
       }
-      shots.push(`<a href="${esc(g.goalId)}/results.json" target="_blank" onclick="event.stopPropagation();">json</a>`);
 
       const searchBlob = `${g.goalId} ${g.title} ${g.prompt || ''} ${JSON.stringify(g.constraints || {})}`;
 
       return `<tr class="goal-row" data-gid="${esc(g.goalId)}" data-outcomes="${esc(outcomesAll)}" data-search="${esc(searchBlob)}" onclick="toggleDetail('${esc(g.goalId)}')">
-        <td><strong>${esc(g.goalId)}</strong><div class="muted">${esc(g.title)}</div><div class="muted" style="margin-top:3px;">Query: &ldquo;${esc(g.prompt || '')}&rdquo;</div></td>
-        <td class="muted">${rankSummary}</td>
-        <td>${cell('realtor')}</td>
-        <td>${cell('zillow')}</td>
-        <td>${cell('redfin')}</td>
         <td>
-          <div class="thumbs">
-            <button type="button" class="btn-link" onclick="event.stopPropagation(); toggleDetail('${esc(g.goalId)}')">Trace &amp; Shots</button>
-            ${shots.join('')}
-          </div>
+          <strong>#${idx + 1} ${esc(g.goalId)}</strong>
+          <div style="font-weight:700; margin-top:3px;">&ldquo;${esc(g.prompt || g.title)}&rdquo;</div>
+          <div class="muted" style="margin-top:4px;">${esc(g.title)}</div>
+          <button type="button" class="btn-link" onclick="event.stopPropagation(); toggleDetail('${esc(g.goalId)}')">Details &amp; Constraints</button>
+          <a class="btn-link" href="${esc(g.goalId)}/results.json" target="_blank" onclick="event.stopPropagation();">JSON</a>
         </td>
+        <td class="muted">${rankSummary}</td>
+        <td>${platformCell(PLATFORMS[0])}</td>
+        <td>${platformCell(PLATFORMS[1])}</td>
+        <td>${platformCell(PLATFORMS[2])}</td>
       </tr>
       <tr id="detail-${esc(g.goalId)}" class="detail-row">
-        <td colspan="6">
+        <td colspan="5">
           <div class="detail-box">
-            <div><strong>Prompt sent to agents:</strong> ${esc(g.prompt || '')}</div>
-            <div class="muted"><strong>Constraints:</strong> ${esc(JSON.stringify(g.constraints || {}))}</div>
+            <div><strong>English Query:</strong> ${esc(g.prompt || '')}</div>
+            <div class="muted"><strong>Hard Constraints:</strong> ${esc(JSON.stringify(g.constraints || {}))}</div>
             <div class="detail-grid">${detailCards.join('')}</div>
           </div>
         </td>
@@ -388,27 +422,30 @@ export function buildReport(resultsRoot) {
     })
     .join('');
 
+  const ts = new Date().toISOString();
   const winnerSummary = `${winner.label} (#1) leads #2 ${runnerUp.label} by +${winner.compositeScore - runnerUp.compositeScore} composite points (${winner.passTotal} PASS / ${winner.failTotal} FAIL / ${winner.unableTotal} UNABLE vs ${runnerUp.passTotal} PASS / ${runnerUp.failTotal} FAIL / ${runnerUp.unableTotal} UNABLE).`;
 
-  const html = template
-    .replaceAll('{{TIMESTAMP}}', () => esc(new Date().toISOString()))
+  const reportHtml = reportTpl
+    .replaceAll('{{TIMESTAMP}}', () => esc(ts))
     .replaceAll('{{GOALS_COUNT}}', () => esc(goalResults.length))
     .replaceAll('{{TRIALS_PER_GOAL}}', () => esc(trialsPerGoal))
     .replaceAll('{{OVERALL_WINNER}}', () => esc(winner.label))
     .replaceAll('{{OVERALL_WINNER_SCORE}}', () => esc(winner.compositeScore))
     .replaceAll('{{WINNER_SUMMARY_TEXT}}', () => esc(winnerSummary))
     .replaceAll('{{PLATFORM_CARDS}}', () => platformCards)
-    .replaceAll('{{PASS_K_CHART}}', () => buildPassKChart(platStats))
-    .replaceAll('{{OUTCOME_MIX_CHART}}', () => buildOutcomeMixChart(platStats))
-    .replaceAll('{{SPEED_LATENCY_CHART}}', () => buildSpeedLatencyChart(platStats))
-    .replaceAll('{{ACCURACY_RICHNESS_CHART}}', () => buildAccuracyRichnessChart(platStats))
-    .replaceAll('{{FIVE_BENCHMARK_CARDS}}', () => fiveBenchmarkCards)
-    .replaceAll('{{PAIRWISE_ROWS}}', () => pairwiseRows)
-    .replaceAll('{{GOAL_ROWS}}', () => goalRows);
+    .replaceAll('{{BENCHMARK_SECTIONS}}', () => benchmarkSections)
+    .replaceAll('{{PAIRWISE_ROWS}}', () => pairwiseRows);
+
+  const queriesHtml = queriesTpl
+    .replaceAll('{{GOALS_COUNT}}', () => esc(goalResults.length))
+    .replaceAll('{{METRIC_DOCS_JSON}}', () => JSON.stringify(METRIC_DOCS))
+    .replaceAll('{{QUERY_TABLE_ROWS}}', () => queryTableRows);
 
   const reportPath = path.join(resultsRoot, 'report.html');
   const indexPath = path.join(resultsRoot, 'index.html');
-  fs.writeFileSync(reportPath, html, 'utf8');
-  fs.writeFileSync(indexPath, html, 'utf8');
+  const queriesPath = path.join(resultsRoot, 'queries.html');
+  fs.writeFileSync(reportPath, reportHtml, 'utf8');
+  fs.writeFileSync(indexPath, reportHtml, 'utf8');
+  fs.writeFileSync(queriesPath, queriesHtml, 'utf8');
   return reportPath;
 }

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RACE Queries &amp; Screenshots Explorer</title>
+  <style>
+    :root {
+      --offwhite: #faf8f5;
+      --white: #ffffff;
+      --stone: #f1ece6;
+      --border: #e2dad1;
+      --black: #111111;
+      --ink-soft: #57534e;
+      --apple-red: #ff3b30;
+      --apple-red-ink: #c81e1e;
+      --apple-red-tint: #fff1f0;
+      --apple-red-border: #ffccc9;
+      --green: #15803d;
+      --green-soft: #eaf7ee;
+      --amber: #9a5b00;
+      --amber-soft: #fef5e7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0 0 64px;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
+      background: var(--offwhite);
+      color: var(--black);
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+    .topbar {
+      background: var(--black);
+      color: var(--offwhite);
+      border-bottom: 4px solid var(--apple-red);
+      padding: 20px 28px;
+      margin-bottom: 24px;
+    }
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--apple-red);
+      margin-bottom: 5px;
+    }
+    h1 { margin: 0 0 4px; font-size: 25px; font-weight: 800; letter-spacing: -0.025em; color: var(--offwhite); }
+    .topbar-sub { color: #b8b1a9; font-size: 13px; }
+    .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .nav-tab {
+      display: inline-block;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid #3a3532;
+      color: var(--offwhite);
+      background: #1c1a19;
+    }
+    .nav-tab.active { background: var(--apple-red); border-color: var(--apple-red); color: var(--white); }
+    .nav-tab:hover:not(.active) { border-color: var(--apple-red); }
+    .wrap { max-width: 1320px; margin: 0 auto; padding: 0 24px; }
+
+    /* Metric deep-link explainer driven by ?metric=... URL param */
+    .metric-explainer {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-left: 6px solid var(--apple-red);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 18px;
+    }
+    .metric-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .mpill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--white);
+      color: var(--black);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .mpill.active { background: var(--apple-red); color: var(--white); border-color: var(--apple-red); }
+    .mpill:hover:not(.active) { border-color: var(--apple-red); }
+    .formula-box {
+      margin-top: 6px;
+      display: inline-block;
+      background: var(--offwhite);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .muted { color: var(--ink-soft); font-size: 12.5px; }
+    .explorer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+    }
+    .search-input {
+      flex: 1;
+      min-width: 240px;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--offwhite);
+      font-size: 13px;
+      color: var(--black);
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--apple-red); background: var(--white); }
+    .filter-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .fbtn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--offwhite);
+      color: var(--black);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .fbtn.active { background: var(--black); color: var(--offwhite); border-color: var(--black); }
+    .fbtn:hover:not(.active) { border-color: var(--apple-red); }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .pill-pass { background: var(--green-soft); color: var(--green); }
+    .pill-fail { background: var(--apple-red-tint); color: var(--apple-red-ink); border: 1px solid var(--apple-red-border); }
+    .pill-unable { background: var(--amber-soft); color: var(--amber); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+    th, td {
+      padding: 12px 13px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-size: 13px;
+      vertical-align: top;
+    }
+    th {
+      background: var(--black);
+      color: var(--offwhite);
+      font-weight: 700;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    tr.goal-row { cursor: pointer; }
+    tr.goal-row:hover td { background: #f8f4ef; }
+    tr.detail-row { display: none; background: var(--offwhite); }
+    tr.detail-row.open { display: table-row; }
+
+    /* Dedicated inline 3-screenshot column cards inside the table */
+    .mini-shot {
+      width: 170px;
+      height: 98px;
+      object-fit: cover;
+      object-position: top;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-top: 6px;
+      display: block;
+      cursor: zoom-in;
+      background: var(--stone);
+    }
+    .detail-box {
+      padding: 14px 16px;
+      background: var(--offwhite);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    @media (max-width: 900px) { .detail-grid { grid-template-columns: 1fr; } }
+    .shot-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .shot-card img {
+      width: 100%;
+      height: 170px;
+      object-fit: cover;
+      object-position: top;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-top: 8px;
+      cursor: zoom-in;
+      background: var(--stone);
+    }
+    .btn-link {
+      color: var(--black);
+      background: var(--offwhite);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-block;
+      margin-top: 4px;
+    }
+    .btn-link:hover { background: var(--apple-red); color: var(--white); border-color: var(--apple-red); }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 17, 17, 0.88);
+      z-index: 9999;
+      padding: 28px;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+    }
+    .modal.open { display: flex; }
+    .modal img { max-width: 95vw; max-height: 84vh; border-radius: 8px; border: 2px solid var(--white); }
+    .modal-bar { color: var(--white); margin-top: 10px; font-size: 13px; display: flex; gap: 16px; align-items: center; }
+    .modal-close { background: var(--apple-red); color: var(--white); border: none; padding: 6px 14px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <div class="eyebrow">RACE Query &amp; Screenshot Trace</div>
+        <h1>English Queries &amp; 3-Platform Screenshots</h1>
+        <div class="topbar-sub">Click any query row or screenshot thumbnail to inspect constraints, landed URL, and raw evidence &bull; Goals: {{GOALS_COUNT}}</div>
+      </div>
+      <nav class="nav-tabs">
+        <a class="nav-tab" href="report.html">Benchmarks Overview</a>
+        <a class="nav-tab active" href="queries.html">English Queries &amp; 3-Screenshot Table ({{GOALS_COUNT}})</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="metric-pills" id="metricPills">
+      <a class="mpill" data-metric="all" href="queries.html">All Metrics Overview</a>
+      <a class="mpill" data-metric="pass-k" href="queries.html?metric=pass-k">1. pass^k Consistency</a>
+      <a class="mpill" data-metric="constraint-accuracy" href="queries.html?metric=constraint-accuracy">2. Constraint Accuracy</a>
+      <a class="mpill" data-metric="evaluable-rate" href="queries.html?metric=evaluable-rate">3. Evaluable Rate (PASS/FAIL/UNABLE)</a>
+      <a class="mpill" data-metric="data-richness" href="queries.html?metric=data-richness">4. Data Richness</a>
+      <a class="mpill" data-metric="speed-ttfr" href="queries.html?metric=speed-ttfr">5. Speed &amp; TTFR</a>
+    </div>
+
+    <section class="metric-explainer" id="metricExplainer"></section>
+
+    <div class="explorer-bar">
+      <input id="qSearch" class="search-input" type="search" placeholder="Search 100+ English queries, goal IDs, constraints, or URLs...">
+      <div class="filter-btns">
+        <button class="fbtn active" data-filter="ALL">All ({{GOALS_COUNT}})</button>
+        <button class="fbtn" data-filter="PASS">PASS</button>
+        <button class="fbtn" data-filter="FAIL">FAIL</button>
+        <button class="fbtn" data-filter="UNABLE">UNABLE</button>
+      </div>
+    </div>
+
+    <table id="goalsTable">
+      <thead>
+        <tr>
+          <th style="width:24%;">English Query &amp; Goal</th>
+          <th style="width:13%;">Rank &amp; Metric</th>
+          <th style="width:21%;">Realtor.com (RealAssist&trade;)</th>
+          <th style="width:21%;">Zillow</th>
+          <th style="width:21%;">Redfin</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{QUERY_TABLE_ROWS}}
+      </tbody>
+    </table>
+  </div>
+
+  <div id="shotModal" class="modal" onclick="if(event.target===this) closeShot()">
+    <img id="shotImg" src="" alt="Screenshot preview">
+    <div class="modal-bar">
+      <span id="shotCaption"></span>
+      <button class="modal-close" onclick="closeShot()">Close</button>
+    </div>
+  </div>
+
+  <script>
+    const METRIC_DOCS = {{METRIC_DOCS_JSON}};
+
+    function renderExplainer(metricKey) {
+      const info = METRIC_DOCS[metricKey] || METRIC_DOCS['all'];
+      document.getElementById('metricExplainer').innerHTML =
+        '<div class="eyebrow" style="margin-bottom:3px;">Active Metric Lens (' + info.slug + ')</div>' +
+        '<div style="font-size:17px; font-weight:800; margin-bottom:4px;">' + info.title + '</div>' +
+        '<div class="muted" style="font-size:13.5px;">' + info.why + '</div>' +
+        '<div class="formula-box">' + info.formula + '</div>' +
+        ' <a class="btn-link" href="report.html?metric=' + encodeURIComponent(info.slug) + '">&larr; Back to ' + info.short + ' Graph Section</a>';
+
+      document.querySelectorAll('#metricPills .mpill').forEach((el) => {
+        el.classList.toggle('active', el.dataset.metric === info.slug);
+      });
+    }
+
+    function setUrlParam(k, v) {
+      try {
+        const u = new URL(window.location.href);
+        if (v) u.searchParams.set(k, v); else u.searchParams.delete(k);
+        window.history.replaceState({}, '', u.toString());
+      } catch (_) {}
+    }
+
+    function toggleDetail(id) {
+      const el = document.getElementById('detail-' + id);
+      if (!el) return;
+      const open = el.classList.toggle('open');
+      setUrlParam('goal', open ? id : '');
+    }
+
+    function openShot(src, caption) {
+      if (event) event.stopPropagation();
+      document.getElementById('shotImg').src = src;
+      document.getElementById('shotCaption').textContent = caption;
+      document.getElementById('shotModal').classList.add('open');
+    }
+    function closeShot() { document.getElementById('shotModal').classList.remove('open'); }
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeShot(); });
+
+    let activeFilter = 'ALL';
+    function applyFilter() {
+      const q = (document.getElementById('qSearch').value || '').toLowerCase().trim();
+      document.querySelectorAll('tr.goal-row').forEach((row) => {
+        const gid = row.dataset.gid;
+        const text = (row.dataset.search || '').toLowerCase();
+        const outcomes = row.dataset.outcomes || '';
+        const matchQ = !q || text.includes(q);
+        const matchF = activeFilter === 'ALL' || outcomes.includes(activeFilter);
+        const show = matchQ && matchF;
+        row.style.display = show ? '' : 'none';
+        const det = document.getElementById('detail-' + gid);
+        if (det && !show) det.classList.remove('open');
+        if (det) det.style.display = show ? '' : 'none';
+      });
+    }
+
+    document.getElementById('qSearch').addEventListener('input', (e) => {
+      setUrlParam('q', e.target.value.trim());
+      applyFilter();
+    });
+    document.querySelectorAll('.fbtn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.fbtn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeFilter = btn.dataset.filter;
+        setUrlParam('filter', activeFilter === 'ALL' ? '' : activeFilter);
+        applyFilter();
+      });
+    });
+
+    (function initFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const metric = params.get('metric') || 'all';
+      renderExplainer(metric);
+
+      const q = params.get('q') || '';
+      if (q) document.getElementById('qSearch').value = q;
+
+      const flt = (params.get('filter') || 'ALL').toUpperCase();
+      if (['ALL', 'PASS', 'FAIL', 'UNABLE'].includes(flt)) {
+        activeFilter = flt;
+        document.querySelectorAll('.fbtn').forEach((b) => b.classList.toggle('active', b.dataset.filter === flt));
+      }
+      applyFilter();
+
+      const goal = params.get('goal');
+      if (goal) {
+        const row = document.getElementById('detail-' + goal);
+        if (row) {
+          row.classList.add('open');
+          row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
