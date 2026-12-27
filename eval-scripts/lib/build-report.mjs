@@ -391,20 +391,20 @@ export function buildReport(resultsRoot) {
   const winnerSummary = `${winner.label} (#1) leads #2 ${runnerUp.label} by +${winner.compositeScore - runnerUp.compositeScore} composite points (${winner.passTotal} PASS / ${winner.failTotal} FAIL / ${winner.unableTotal} UNABLE vs ${runnerUp.passTotal} PASS / ${runnerUp.failTotal} FAIL / ${runnerUp.unableTotal} UNABLE).`;
 
   const html = template
-    .replaceAll('{{TIMESTAMP}}', esc(new Date().toISOString()))
-    .replaceAll('{{GOALS_COUNT}}', esc(goalResults.length))
-    .replaceAll('{{TRIALS_PER_GOAL}}', esc(trialsPerGoal))
-    .replaceAll('{{OVERALL_WINNER}}', esc(winner.label))
-    .replaceAll('{{OVERALL_WINNER_SCORE}}', esc(winner.compositeScore))
-    .replaceAll('{{WINNER_SUMMARY_TEXT}}', esc(winnerSummary))
-    .replaceAll('{{PLATFORM_CARDS}}', platformCards)
-    .replaceAll('{{PASS_K_CHART}}', buildPassKChart(platStats))
-    .replaceAll('{{OUTCOME_MIX_CHART}}', buildOutcomeMixChart(platStats))
-    .replaceAll('{{SPEED_LATENCY_CHART}}', buildSpeedLatencyChart(platStats))
-    .replaceAll('{{ACCURACY_RICHNESS_CHART}}', buildAccuracyRichnessChart(platStats))
-    .replaceAll('{{FIVE_BENCHMARK_CARDS}}', fiveBenchmarkCards)
-    .replaceAll('{{PAIRWISE_ROWS}}', pairwiseRows)
-    .replaceAll('{{GOAL_ROWS}}', goalRows);
+    .replaceAll('{{TIMESTAMP}}', () => esc(new Date().toISOString()))
+    .replaceAll('{{GOALS_COUNT}}', () => esc(goalResults.length))
+    .replaceAll('{{TRIALS_PER_GOAL}}', () => esc(trialsPerGoal))
+    .replaceAll('{{OVERALL_WINNER}}', () => esc(winner.label))
+    .replaceAll('{{OVERALL_WINNER_SCORE}}', () => esc(winner.compositeScore))
+    .replaceAll('{{WINNER_SUMMARY_TEXT}}', () => esc(winnerSummary))
+    .replaceAll('{{PLATFORM_CARDS}}', () => platformCards)
+    .replaceAll('{{PASS_K_CHART}}', () => buildPassKChart(platStats))
+    .replaceAll('{{OUTCOME_MIX_CHART}}', () => buildOutcomeMixChart(platStats))
+    .replaceAll('{{SPEED_LATENCY_CHART}}', () => buildSpeedLatencyChart(platStats))
+    .replaceAll('{{ACCURACY_RICHNESS_CHART}}', () => buildAccuracyRichnessChart(platStats))
+    .replaceAll('{{FIVE_BENCHMARK_CARDS}}', () => fiveBenchmarkCards)
+    .replaceAll('{{PAIRWISE_ROWS}}', () => pairwiseRows)
+    .replaceAll('{{GOAL_ROWS}}', () => goalRows);
 
   const reportPath = path.join(resultsRoot, 'report.html');
   const indexPath = path.join(resultsRoot, 'index.html');
