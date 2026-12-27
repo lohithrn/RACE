@@ -193,6 +193,59 @@ function derivePlatformOutcome(passCount, failCount, unableCount) {
   return 'FAIL';
 }
 
+function getProfileDir(platKey) {
+  const base = fs.existsSync('/home/dev/.cache') ? '/home/dev/.cache/race-eval-browser' : '/tmp/race-eval-browser';
+  const dir = path.join(base, platKey);
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+async function waitForHumanUnblock(page, plat, unableReason, resultsRoot, humanWaitSec) {
+  const markerPath = path.join(resultsRoot, 'waiting-for-human.json');
+  const deadline = Date.now() + humanWaitSec * 1000;
+  console.log(`[HUMAN_WAIT] ${plat.label} blocked (${unableReason}). Pass human check in Desktop UI (:6080) within ${humanWaitSec}s...`);
+  fs.writeFileSync(
+    markerPath,
+    JSON.stringify(
+      {
+        waiting: true,
+        platform: plat.key,
+        label: plat.label,
+        url: plat.url,
+        reason: unableReason,
+        desktopUrl: 'http://127.0.0.1:6080/vnc.html?autoconnect=true&resize=scale',
+        expiresAt: new Date(deadline).toISOString(),
+      },
+      null,
+      2
+    )
+  );
+
+  await page.bringToFront().catch(() => {});
+  const waitStarted = Date.now();
+
+  try {
+    while (Date.now() < deadline) {
+      await page.waitForTimeout(2000);
+      const extracted = await extractListingsFromPage(page, plat.key).catch(() => null);
+      if (!extracted) continue;
+      const stillBlocked = checkUnableReason(200, extracted.title, extracted.bodyText, extracted.listings.length);
+      if (!stillBlocked && (extracted.listings.length > 0 || extracted.bodyText.trim().length >= 250)) {
+        console.log(`[HUMAN_WAIT] ${plat.label} unblocked by human after ${Math.round((Date.now() - waitStarted) / 1000)}s!`);
+        return { unblocked: true, humanAssisted: true, humanWaitMs: Date.now() - waitStarted, extracted };
+      }
+    }
+    console.log(`[HUMAN_WAIT] ${plat.label} timed out after ${humanWaitSec}s — marking UNABLE.`);
+    return { unblocked: false, humanAssisted: false, humanWaitMs: Date.now() - waitStarted, extracted: null };
+  } finally {
+    try {
+      if (fs.existsSync(markerPath)) fs.unlinkSync(markerPath);
+    } catch {
+      // ignore
+    }
+  }
+}
+
 export async function runRealEstateGoal(callerUrl) {
   const goalDir = path.dirname(new URL(callerUrl).pathname);
   const goalSpec = JSON.parse(fs.readFileSync(path.join(goalDir, 'goal.json'), 'utf8'));
@@ -207,6 +260,15 @@ export async function runRealEstateGoal(callerUrl) {
   }
 
   const trials = Math.max(1, Math.min(5, Number(params.trials || process.env.EVAL_TRIALS || 3)));
+  const headless = process.env.EVAL_HEADLESS === 'true';
+  const waitForHuman =
+    params.waitForHuman !== undefined
+      ? Boolean(params.waitForHuman)
+      : process.env.EVAL_WAIT_FOR_HUMAN
+      ? process.env.EVAL_WAIT_FOR_HUMAN === 'true'
+      : !headless;
+  const humanWaitSec = Math.max(10, Math.min(600, Number(params.humanWaitSec || process.env.EVAL_HUMAN_WAIT_SEC || 180)));
+  const resultsRoot = process.env.EVAL_RESULTS_ROOT || path.dirname(resultsDir);
   const promptOverride = (process.env.EVAL_PROMPT || '').trim();
   const promptUsed = promptOverride || goalSpec.prompt;
 
@@ -223,22 +285,25 @@ export async function runRealEstateGoal(callerUrl) {
 
   for (const plat of platforms) {
     const trialRuns = [];
+    let humanWaitTimedOutForPlatform = false;
+    const profileDir = getProfileDir(plat.key);
+
     for (let t = 1; t <= trials; t++) {
-      let browser;
+      let context;
       const started = Date.now();
       let ttfrMs = null;
       let shotFile = `${plat.key}-trial-${t}.png`;
+      let humanAssisted = false;
+      let humanWaitMs = 0;
       try {
-        browser = await chromium.launch({
+        context = await chromium.launchPersistentContext(profileDir, {
           executablePath: execPath,
-          headless: process.env.EVAL_HEADLESS === 'true',
-          args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-blink-features=AutomationControlled'],
-        });
-        const context = await browser.newContext({
+          headless,
           viewport: { width: 1366, height: 820 },
           userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-blink-features=AutomationControlled'],
         });
-        const page = await context.newPage();
+        const page = context.pages()[0] || (await context.newPage());
         const resp = await page.goto(plat.url, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => null);
         const httpStatus = resp ? resp.status() : null;
         await page.waitForTimeout(3500);
@@ -249,8 +314,24 @@ export async function runRealEstateGoal(callerUrl) {
           realAssist = await tryRealAssist(page, promptUsed);
         }
 
-        const extracted = await extractListingsFromPage(page, plat.key);
-        const unableReason = checkUnableReason(httpStatus, extracted.title, extracted.bodyText, extracted.listings.length);
+        let extracted = await extractListingsFromPage(page, plat.key);
+        let unableReason = checkUnableReason(httpStatus, extracted.title, extracted.bodyText, extracted.listings.length);
+
+        if (unableReason && waitForHuman && !humanWaitTimedOutForPlatform) {
+          const waitRes = await waitForHumanUnblock(page, plat, unableReason, resultsRoot, humanWaitSec);
+          humanWaitMs = waitRes.humanWaitMs;
+          if (waitRes.unblocked && waitRes.extracted) {
+            humanAssisted = true;
+            extracted = waitRes.extracted;
+            unableReason = null;
+            if (plat.key === 'realtor') {
+              realAssist = await tryRealAssist(page, promptUsed);
+            }
+          } else {
+            humanWaitTimedOutForPlatform = true;
+          }
+        }
+
         await page.screenshot({ path: path.join(resultsDir, shotFile), fullPage: false }).catch(() => {
           shotFile = null;
         });
@@ -273,6 +354,8 @@ export async function runRealEstateGoal(callerUrl) {
           status,
           passed: status === 'PASS',
           unblocked: status !== 'UNABLE',
+          humanAssisted,
+          humanWaitMs,
           httpStatus,
           unableReason,
           ttfrMs,
@@ -293,6 +376,8 @@ export async function runRealEstateGoal(callerUrl) {
           status: 'UNABLE',
           passed: false,
           unblocked: false,
+          humanAssisted,
+          humanWaitMs,
           httpStatus: null,
           unableReason: `runtime_error:${String(err.message || err).slice(0, 120)}`,
           ttfrMs: ttfrMs || latencyMs,
@@ -306,7 +391,7 @@ export async function runRealEstateGoal(callerUrl) {
           pageTitle: '',
         });
       } finally {
-        if (browser) await browser.close().catch(() => {});
+        if (context) await context.close().catch(() => {});
       }
     }
 

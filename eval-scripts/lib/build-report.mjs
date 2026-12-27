@@ -171,9 +171,10 @@ export function buildReport(resultsRoot) {
         if (!e) return '—';
         const outcome = e.outcome || (e.passCubedPct >= 50 ? 'PASS' : e.unblockedRatePct === 0 ? 'UNABLE' : 'FAIL');
         const reason = e.runs?.find((r) => r.unableReason)?.unableReason;
-        const reasonNote = outcome === 'UNABLE' && reason ? ` • ${reason}` : '';
+        const humanHelped = e.runs?.some((r) => r.humanAssisted);
+        const note = outcome === 'UNABLE' && reason ? ` • ${reason}` : humanHelped ? ' • Human-verified' : '';
         return `<span class="pill ${outcomeClass(outcome)}">${esc(outcome)}</span>
-          <div class="muted">${e.passCount || 0}P / ${e.failCount || 0}F / ${e.unableCount || 0}U &bull; pass^3 ${e.passCubedPct}%<br>Score ${e.compositeScore} &bull; ${e.avgTtfrMs} ms${esc(reasonNote)}</div>`;
+          <div class="muted">${e.passCount || 0}P / ${e.failCount || 0}F / ${e.unableCount || 0}U &bull; pass^3 ${e.passCubedPct}%<br>Score ${e.compositeScore} &bull; ${e.avgTtfrMs} ms${esc(note)}</div>`;
       };
 
       const shots = [];
