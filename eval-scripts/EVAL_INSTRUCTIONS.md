@@ -24,8 +24,8 @@ This evaluation is executed by an **AI agent** using live accessibility elements
    - Verify whether `searchQueryState` and rendered cards actually obey every numeric constraint (e.g., `5 acres` = `217,800 sqft`, not silently downgraded to `4 acres` / `87,120 sqft`).
 6. **Redfin — Two-Step City + `✦ Ask` AI Flow (see `reference-shots/redfin-ask-reference.png`):**
    - **Step 1:** Type **only the city/place name** (e.g. `Austin, TX`) in Redfin's search box to land on the city search view where the **`✦ Ask`** button appears in the top bar.
-   - **Step 2:** Click **`✦ Ask`** (hint: `[data-testid="companion-entry-toggle"]`) to open the **Ask Redfin** AI drawer, type the full natural-language buyer goal into **"Refine your search..."** (hint: `[data-testid="companion-input"]`), and send.
-   - **Step 3:** Inspect both the Ask Redfin filter chip/reply (`3+ beds, 5+ acre lot`) AND click/follow the filtered results link (note: in single-webview preview, `target="_blank"` on the filter chip may hang `about:blank` — in full Chrome/CDP capture the target URL and verify the filtered listings directly).
+   - **Step 2:** Click **`✦ Ask`** (hint: `[data-testid="companion-entry-toggle"]`) to open the **Ask Redfin** AI drawer, type the full natural-language buyer goal into `textarea[data-testid="companion-input"]` (not the outer `DIV` wrapper), and click `[data-testid="companion-send-button"]`.
+   - **Step 3:** Wait 6–8s for `Ask Redfin` to auto-update the URL & map results in place (do **not** click `companion-show-on-map` `target="_blank"` in single-webview Preview — it spawns `about:blank`). Also check whether filters from a prior query (e.g. `max-price`) bled into the next turn since `Ask Redfin` has no chat-reset button.
 
 ## Classification & Ranking Eligibility
 
