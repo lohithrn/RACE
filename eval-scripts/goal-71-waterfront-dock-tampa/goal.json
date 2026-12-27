@@ -1,0 +1,19 @@
+{
+  "id": "goal-71-waterfront-dock-tampa",
+  "title": "Hard Semantic: Tampa, FL (waterfront, dock)",
+  "category": "hard-semantic-constraints",
+  "prompt": "Find 3-bedroom waterfront homes in Tampa, FL under $850,000 with a private boat dock and pool",
+  "constraints": {
+    "maxPrice": 850000,
+    "minBeds": 3,
+    "keywords": [
+      "waterfront",
+      "dock"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

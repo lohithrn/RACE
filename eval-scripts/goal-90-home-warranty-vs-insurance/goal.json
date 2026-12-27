@@ -1,0 +1,17 @@
+{
+  "id": "goal-90-home-warranty-vs-insurance",
+  "title": "Hard Advisory & Multi-Turn: Home Warranty Vs Insurance",
+  "category": "advisory-and-multiturn",
+  "prompt": "What is the difference between homeowners insurance (hazard policy) and an optional 1-year home warranty?",
+  "constraints": {
+    "keywords": [
+      "homeowners insurance",
+      "home warranty"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

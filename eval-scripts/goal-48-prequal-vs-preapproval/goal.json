@@ -1,0 +1,18 @@
+{
+  "id": "goal-48-prequal-vs-preapproval",
+  "title": "First-Time Buyer Finance: Prequal Vs Preapproval",
+  "category": "first-time-buyer-mortgage",
+  "prompt": "What is the difference between getting pre-qualified and pre-approved for a mortgage before touring homes in Denver, CO?",
+  "constraints": {
+    "keywords": [
+      "pre-qualified",
+      "pre-approved",
+      "lender"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

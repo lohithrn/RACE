@@ -1,0 +1,18 @@
+{
+  "id": "goal-46-pmi-5pct-seattle",
+  "title": "First-Time Buyer Finance: Pmi 5Pct Seattle",
+  "category": "first-time-buyer-mortgage",
+  "prompt": "If I put 5% down on a $450,000 condo in Seattle, how does PMI work and what monthly payment should I expect?",
+  "constraints": {
+    "keywords": [
+      "PMI",
+      "conventional",
+      "down payment"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

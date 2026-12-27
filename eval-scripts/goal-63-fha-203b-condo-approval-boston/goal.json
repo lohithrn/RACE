@@ -1,0 +1,17 @@
+{
+  "id": "goal-63-fha-203b-condo-approval-boston",
+  "title": "First-Time Buyer Finance: Fha 203B Condo Approval Boston",
+  "category": "first-time-buyer-mortgage",
+  "prompt": "How do I check if a condo under $550,000 in Boston, MA is FHA-approved before making an offer?",
+  "constraints": {
+    "keywords": [
+      "FHA",
+      "condo"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

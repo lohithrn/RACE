@@ -1,0 +1,18 @@
+{
+  "id": "goal-89-title-defect-easement-check",
+  "title": "Hard Advisory & Multi-Turn: Title Defect Easement Check",
+  "category": "advisory-and-multiturn",
+  "prompt": "How do title search exceptions like utility easements or mechanics liens affect a buyer at closing?",
+  "constraints": {
+    "keywords": [
+      "title",
+      "easement",
+      "lien"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

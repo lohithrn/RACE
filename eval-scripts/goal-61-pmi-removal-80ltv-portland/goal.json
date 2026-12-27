@@ -1,0 +1,18 @@
+{
+  "id": "goal-61-pmi-removal-80ltv-portland",
+  "title": "First-Time Buyer Finance: Pmi Removal 80Ltv Portland",
+  "category": "first-time-buyer-mortgage",
+  "prompt": "After buying with 5% down in Portland, OR, how do I remove PMI once my equity reaches 20%?",
+  "constraints": {
+    "keywords": [
+      "PMI",
+      "20%",
+      "equity"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

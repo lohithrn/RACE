@@ -1,0 +1,18 @@
+{
+  "id": "goal-70-price-reduced-fixer-cleveland",
+  "title": "Hard Semantic: Cleveland, OH (price reduced)",
+  "category": "hard-semantic-constraints",
+  "prompt": "Find price-reduced 3-bedroom homes in Cleveland, OH under $225,000 with a basement and garage",
+  "constraints": {
+    "maxPrice": 225000,
+    "minBeds": 3,
+    "keywords": [
+      "price reduced"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

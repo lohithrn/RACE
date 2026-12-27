@@ -1,0 +1,17 @@
+{
+  "id": "goal-100-final-walkthrough-checklist",
+  "title": "Hard Advisory & Multi-Turn: Final Walkthrough Checklist",
+  "category": "advisory-and-multiturn",
+  "prompt": "What must a buyer verify during the final walkthrough 24 hours before closing, and what if repairs weren't finished?",
+  "constraints": {
+    "keywords": [
+      "final walkthrough",
+      "closing"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "goal-85-green-leed-certified-seattle",
+  "title": "Hard Semantic: Seattle, WA (rooftop deck, Walk Score)",
+  "category": "hard-semantic-constraints",
+  "prompt": "Find 3-bedroom modern townhomes in Seattle, WA under $825,000 with rooftop deck, mini-split AC, and Walk Score 80+",
+  "constraints": {
+    "maxPrice": 825000,
+    "minBeds": 3,
+    "keywords": [
+      "rooftop deck",
+      "Walk Score"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

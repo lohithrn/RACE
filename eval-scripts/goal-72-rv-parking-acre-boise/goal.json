@@ -1,0 +1,19 @@
+{
+  "id": "goal-72-rv-parking-acre-boise",
+  "title": "Hard Semantic: Boise, ID (RV parking, no HOA)",
+  "category": "hard-semantic-constraints",
+  "prompt": "Find 3-bedroom homes on at least 1 acre in Boise, ID under $650,000 with RV parking and no HOA",
+  "constraints": {
+    "maxPrice": 650000,
+    "minBeds": 3,
+    "keywords": [
+      "RV parking",
+      "no HOA"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

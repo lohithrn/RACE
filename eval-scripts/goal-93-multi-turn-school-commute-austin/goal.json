@@ -1,0 +1,17 @@
+{
+  "id": "goal-93-multi-turn-school-commute-austin",
+  "title": "Hard Advisory & Multi-Turn: Multi Turn School Commute Austin",
+  "category": "advisory-and-multiturn",
+  "prompt": "Find 3-bedroom homes in Austin, TX under $550,000, then refine to single-story homes with a 2-car garage and no HOA",
+  "constraints": {
+    "keywords": [
+      "single-story",
+      "no HOA"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

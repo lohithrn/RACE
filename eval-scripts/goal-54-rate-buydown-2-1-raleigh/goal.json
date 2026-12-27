@@ -1,0 +1,17 @@
+{
+  "id": "goal-54-rate-buydown-2-1-raleigh",
+  "title": "First-Time Buyer Finance: Rate Buydown 2 1 Raleigh",
+  "category": "first-time-buyer-mortgage",
+  "prompt": "How does a 2-1 temporary mortgage rate buydown work for a $475,000 new construction home in Raleigh, NC?",
+  "constraints": {
+    "keywords": [
+      "buydown",
+      "rate"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

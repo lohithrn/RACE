@@ -1,0 +1,18 @@
+{
+  "id": "goal-73-main-floor-primary-charlotte",
+  "title": "Hard Semantic: Charlotte, NC (main-floor)",
+  "category": "hard-semantic-constraints",
+  "prompt": "Find 3-bedroom homes in Charlotte, NC under $525,000 with a main-floor primary bedroom and screened porch",
+  "constraints": {
+    "maxPrice": 525000,
+    "minBeds": 3,
+    "keywords": [
+      "main-floor"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

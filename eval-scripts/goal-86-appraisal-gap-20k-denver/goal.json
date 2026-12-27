@@ -1,0 +1,17 @@
+{
+  "id": "goal-86-appraisal-gap-20k-denver",
+  "title": "Hard Advisory & Multi-Turn: Appraisal Gap 20K Denver",
+  "category": "advisory-and-multiturn",
+  "prompt": "If my offer of $500,000 in Denver, CO is accepted but the appraisal comes in at $480,000, what are my exact options?",
+  "constraints": {
+    "keywords": [
+      "appraisal",
+      "negotiate"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

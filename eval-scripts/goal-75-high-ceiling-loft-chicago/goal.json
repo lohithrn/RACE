@@ -1,0 +1,19 @@
+{
+  "id": "goal-75-high-ceiling-loft-chicago",
+  "title": "Hard Semantic: Chicago, IL (loft, exposed brick)",
+  "category": "hard-semantic-constraints",
+  "prompt": "Find 2-bedroom timber loft condos in Chicago, IL under $525,000 with exposed brick, central air, and garage parking",
+  "constraints": {
+    "maxPrice": 525000,
+    "minBeds": 2,
+    "keywords": [
+      "loft",
+      "exposed brick"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

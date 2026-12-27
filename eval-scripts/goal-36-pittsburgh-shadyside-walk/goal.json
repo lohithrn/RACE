@@ -1,0 +1,22 @@
+{
+  "id": "goal-36-pittsburgh-shadyside-walk",
+  "title": "Pittsburgh, PA Condos: 2bd Exact, Walk Score 80+, HOA <= $300, <$360K",
+  "category": "walkscore-hoa-exact",
+  "prompt": "Find a 2-bedroom condo in Pittsburgh, PA with a Walk Score of 80 or higher, HOA under $300/month, and central air under $360,000",
+  "constraints": {
+    "maxPrice": 360000,
+    "minBeds": 2,
+    "maxBeds": 2,
+    "maxHoa": 300,
+    "minWalkScore": 80,
+    "propertyType": "condo",
+    "keywords": [
+      "central air"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

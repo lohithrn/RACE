@@ -1,0 +1,19 @@
+{
+  "id": "goal-67-single-story-no-hoa-mesa",
+  "title": "Hard Semantic: Mesa, AZ (single-story, no HOA)",
+  "category": "hard-semantic-constraints",
+  "prompt": "Find single-story 3-bedroom homes in Mesa, AZ under $500,000 with no HOA and a 2-car garage",
+  "constraints": {
+    "maxPrice": 500000,
+    "minBeds": 3,
+    "keywords": [
+      "single-story",
+      "no HOA"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

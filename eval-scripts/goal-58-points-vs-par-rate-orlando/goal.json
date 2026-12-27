@@ -1,0 +1,17 @@
+{
+  "id": "goal-58-points-vs-par-rate-orlando",
+  "title": "First-Time Buyer Finance: Points Vs Par Rate Orlando",
+  "category": "first-time-buyer-mortgage",
+  "prompt": "When is paying discount points at closing worth it versus taking a higher interest rate in Orlando, FL?",
+  "constraints": {
+    "keywords": [
+      "points",
+      "break-even"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "goal-74-corner-lot-new-const-austin",
+  "title": "Hard Semantic: Austin, TX (corner lot)",
+  "category": "hard-semantic-constraints",
+  "prompt": "Find newly built 4-bedroom homes in Austin, TX under $625,000 on a corner lot with natural gas",
+  "constraints": {
+    "maxPrice": 625000,
+    "minBeds": 4,
+    "keywords": [
+      "corner lot"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

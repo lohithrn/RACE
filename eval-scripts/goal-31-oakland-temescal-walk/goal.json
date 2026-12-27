@@ -1,0 +1,22 @@
+{
+  "id": "goal-31-oakland-temescal-walk",
+  "title": "Oakland, CA Condos: 2bd Exact, Walk Score 85+, HOA <= $450, <$675K",
+  "category": "walkscore-hoa-exact",
+  "prompt": "Find a 2-bedroom condo in Oakland, CA with a Walk Score of 85 or higher, HOA under $450/month, and parking under $675,000",
+  "constraints": {
+    "maxPrice": 675000,
+    "minBeds": 2,
+    "maxBeds": 2,
+    "maxHoa": 450,
+    "minWalkScore": 85,
+    "propertyType": "condo",
+    "keywords": [
+      "parking"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

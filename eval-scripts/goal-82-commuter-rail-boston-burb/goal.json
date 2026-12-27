@@ -1,0 +1,18 @@
+{
+  "id": "goal-82-commuter-rail-boston-burb",
+  "title": "Hard Semantic: Waltham, MA (commuter rail)",
+  "category": "hard-semantic-constraints",
+  "prompt": "Find 3-bedroom homes near commuter rail in Waltham, MA under $775,000 with off-street parking and yard",
+  "constraints": {
+    "maxPrice": 775000,
+    "minBeds": 3,
+    "keywords": [
+      "commuter rail"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

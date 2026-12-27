@@ -1,0 +1,17 @@
+{
+  "id": "goal-94-wire-fraud-closing-safety",
+  "title": "Hard Advisory & Multi-Turn: Wire Fraud Closing Safety",
+  "category": "advisory-and-multiturn",
+  "prompt": "What steps should a first-time buyer take to avoid wire fraud when sending earnest money or closing cash to escrow?",
+  "constraints": {
+    "keywords": [
+      "wire fraud",
+      "verify"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

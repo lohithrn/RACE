@@ -1,0 +1,17 @@
+{
+  "id": "goal-56-hoa-lender-warrantable-miami",
+  "title": "First-Time Buyer Finance: Hoa Lender Warrantable Miami",
+  "category": "first-time-buyer-mortgage",
+  "prompt": "Why do condo lenders check if a building is warrantable in Miami, FL and how does high HOA affect my mortgage approval?",
+  "constraints": {
+    "keywords": [
+      "warrantable",
+      "HOA"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "goal-52-va-loan-0down-sanantonio",
+  "title": "First-Time Buyer Finance: Va Loan 0Down Sanantonio",
+  "category": "first-time-buyer-mortgage",
+  "prompt": "I have VA loan eligibility with 0% down \u2014 find 3-bedroom homes under $400,000 in San Antonio, TX and explain the VA funding fee.",
+  "constraints": {
+    "keywords": [
+      "VA",
+      "funding fee",
+      "San Antonio"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

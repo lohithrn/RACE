@@ -1,0 +1,17 @@
+{
+  "id": "goal-97-contingent-offer-vs-bridge",
+  "title": "Hard Advisory & Multi-Turn: Contingent Offer Vs Bridge",
+  "category": "advisory-and-multiturn",
+  "prompt": "Should a move-up buyer make an offer contingent on selling their current home or use a HELOC/bridge loan?",
+  "constraints": {
+    "keywords": [
+      "contingent",
+      "bridge"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

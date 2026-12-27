@@ -1,0 +1,17 @@
+{
+  "id": "goal-92-multi-turn-widen-budget-seattle",
+  "title": "Hard Advisory & Multi-Turn: Multi Turn Widen Budget Seattle",
+  "category": "advisory-and-multiturn",
+  "prompt": "Search 2-bedroom condos in downtown Seattle under $400,000 with parking; if fewer than 5 results appear, widen to Capitol Hill and South Lake Union",
+  "constraints": {
+    "keywords": [
+      "Capitol Hill",
+      "South Lake Union"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

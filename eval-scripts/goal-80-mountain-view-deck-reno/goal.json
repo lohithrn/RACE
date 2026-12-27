@@ -1,0 +1,19 @@
+{
+  "id": "goal-80-mountain-view-deck-reno",
+  "title": "Hard Semantic: Reno, NV (mountain view, no HOA)",
+  "category": "hard-semantic-constraints",
+  "prompt": "Find 3-bedroom homes in Reno, NV under $575,000 with mountain views, 3-car garage, and no HOA",
+  "constraints": {
+    "maxPrice": 575000,
+    "minBeds": 3,
+    "keywords": [
+      "mountain view",
+      "no HOA"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

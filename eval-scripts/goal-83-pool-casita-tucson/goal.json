@@ -1,0 +1,19 @@
+{
+  "id": "goal-83-pool-casita-tucson",
+  "title": "Hard Semantic: Tucson, AZ (pool, casita)",
+  "category": "hard-semantic-constraints",
+  "prompt": "Find 3-bedroom homes in Tucson, AZ under $500,000 with a pool, casita/guest suite, and mountain views",
+  "constraints": {
+    "maxPrice": 500000,
+    "minBeds": 3,
+    "keywords": [
+      "pool",
+      "casita"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

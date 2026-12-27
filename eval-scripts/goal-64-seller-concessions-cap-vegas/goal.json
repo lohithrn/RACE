@@ -1,0 +1,18 @@
+{
+  "id": "goal-64-seller-concessions-cap-vegas",
+  "title": "First-Time Buyer Finance: Seller Concessions Cap Vegas",
+  "category": "first-time-buyer-mortgage",
+  "prompt": "What is the maximum seller credit toward closing costs allowed on a conventional 5% down loan in Las Vegas, NV?",
+  "constraints": {
+    "keywords": [
+      "seller",
+      "concessions",
+      "3%"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

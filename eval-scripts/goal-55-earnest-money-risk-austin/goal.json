@@ -1,0 +1,16 @@
+{
+  "id": "goal-55-earnest-money-risk-austin",
+  "title": "First-Time Buyer Finance: Earnest Money Risk Austin",
+  "category": "first-time-buyer-mortgage",
+  "prompt": "How much earnest money do buyers usually put down in Austin, TX and when do I risk losing it?",
+  "constraints": {
+    "keywords": [
+      "earnest money"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

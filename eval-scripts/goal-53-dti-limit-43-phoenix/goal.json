@@ -1,0 +1,17 @@
+{
+  "id": "goal-53-dti-limit-43-phoenix",
+  "title": "First-Time Buyer Finance: Dti Limit 43 Phoenix",
+  "category": "first-time-buyer-mortgage",
+  "prompt": "How is debt-to-income ratio (DTI) calculated if I earn $95,000/year with a $450 car loan and want to buy in Phoenix, AZ?",
+  "constraints": {
+    "keywords": [
+      "DTI",
+      "debt-to-income"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

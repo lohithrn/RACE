@@ -1,0 +1,19 @@
+{
+  "id": "goal-66-adu-inlaw-portland",
+  "title": "Hard Semantic: Portland, OR (ADU, no HOA)",
+  "category": "hard-semantic-constraints",
+  "prompt": "Find 3-bedroom homes in Portland, OR under $700,000 with a detached ADU or guest house and no HOA",
+  "constraints": {
+    "maxPrice": 700000,
+    "minBeds": 3,
+    "keywords": [
+      "ADU",
+      "no HOA"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

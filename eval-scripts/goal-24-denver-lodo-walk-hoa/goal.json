@@ -1,0 +1,22 @@
+{
+  "id": "goal-24-denver-lodo-walk-hoa",
+  "title": "Denver, CO Condos: 2bd Exact, Walk Score 80+, HOA <= $350, <$500K",
+  "category": "walkscore-hoa-exact",
+  "prompt": "Find a 2-bedroom condo in Denver, CO with a Walk Score of 80 or higher, HOA under $350/month, and garage parking under $500,000",
+  "constraints": {
+    "maxPrice": 500000,
+    "minBeds": 2,
+    "maxBeds": 2,
+    "maxHoa": 350,
+    "minWalkScore": 80,
+    "propertyType": "condo",
+    "keywords": [
+      "garage parking"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

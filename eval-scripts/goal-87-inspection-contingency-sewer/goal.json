@@ -1,0 +1,17 @@
+{
+  "id": "goal-87-inspection-contingency-sewer",
+  "title": "Hard Advisory & Multi-Turn: Inspection Contingency Sewer",
+  "category": "advisory-and-multiturn",
+  "prompt": "Why should a first-time buyer in Seattle, WA order a sewer scope and radon test during the inspection contingency window?",
+  "constraints": {
+    "keywords": [
+      "inspection",
+      "contingency"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

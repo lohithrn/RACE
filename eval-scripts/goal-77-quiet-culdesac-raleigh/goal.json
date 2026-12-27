@@ -1,0 +1,18 @@
+{
+  "id": "goal-77-quiet-culdesac-raleigh",
+  "title": "Hard Semantic: Raleigh, NC (cul-de-sac)",
+  "category": "hard-semantic-constraints",
+  "prompt": "Find 4-bedroom homes on a cul-de-sac in Raleigh, NC under $600,000 with a home office",
+  "constraints": {
+    "maxPrice": 600000,
+    "minBeds": 4,
+    "keywords": [
+      "cul-de-sac"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

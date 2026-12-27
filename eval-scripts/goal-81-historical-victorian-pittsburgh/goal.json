@@ -1,0 +1,18 @@
+{
+  "id": "goal-81-historical-victorian-pittsburgh",
+  "title": "Hard Semantic: Pittsburgh, PA (Victorian)",
+  "category": "hard-semantic-constraints",
+  "prompt": "Find historic Victorian 3-bedroom homes in Pittsburgh, PA under $450,000 with original woodwork and porch",
+  "constraints": {
+    "maxPrice": 450000,
+    "minBeds": 3,
+    "keywords": [
+      "Victorian"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

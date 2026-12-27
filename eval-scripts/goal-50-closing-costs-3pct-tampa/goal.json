@@ -1,0 +1,17 @@
+{
+  "id": "goal-50-closing-costs-3pct-tampa",
+  "title": "First-Time Buyer Finance: Closing Costs 3Pct Tampa",
+  "category": "first-time-buyer-mortgage",
+  "prompt": "How much cash do I need for closing costs plus a 3% down payment on a $380,000 home in Tampa, FL?",
+  "constraints": {
+    "keywords": [
+      "closing costs",
+      "down payment"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

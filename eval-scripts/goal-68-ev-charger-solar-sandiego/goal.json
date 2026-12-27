@@ -1,0 +1,19 @@
+{
+  "id": "goal-68-ev-charger-solar-sandiego",
+  "title": "Hard Semantic: San Diego, CA (solar, EV)",
+  "category": "hard-semantic-constraints",
+  "prompt": "Find 3-bedroom homes in San Diego, CA under $950,000 with owned solar panels and an EV charger",
+  "constraints": {
+    "maxPrice": 950000,
+    "minBeds": 3,
+    "keywords": [
+      "solar",
+      "EV"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

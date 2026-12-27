@@ -1,0 +1,17 @@
+{
+  "id": "goal-95-property-tax-reassessment-ca",
+  "title": "Hard Advisory & Multi-Turn: Property Tax Reassessment Ca",
+  "category": "advisory-and-multiturn",
+  "prompt": "In California, how does Proposition 13 property tax reassessment change my monthly payment after buying a $750,000 home?",
+  "constraints": {
+    "keywords": [
+      "property tax",
+      "reassessment"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

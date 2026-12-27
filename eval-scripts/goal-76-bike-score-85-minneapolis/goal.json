@@ -1,0 +1,18 @@
+{
+  "id": "goal-76-bike-score-85-minneapolis",
+  "title": "Hard Semantic: Minneapolis, MN (Bike Score)",
+  "category": "hard-semantic-constraints",
+  "prompt": "Find 2-bedroom homes in Minneapolis, MN under $425,000 with a Bike Score of 85 or higher and garage",
+  "constraints": {
+    "maxPrice": 425000,
+    "minBeds": 2,
+    "keywords": [
+      "Bike Score"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

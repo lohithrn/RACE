@@ -292,7 +292,9 @@ export function buildReport(resultsRoot) {
     s.eligible = s.unblockedRatePct > 0;
     return s;
   });
-  const eligibleRanked = platStats.filter((p) => p.eligible).sort((a, b) => b.compositeScore - a.compositeScore);
+  const eligibleRanked = platStats
+    .filter((p) => p.eligible)
+    .sort((a, b) => (b.compositeScore - a.compositeScore) || (b.constraintAccuracyPct - a.constraintAccuracyPct) || (b.passCubedPct - a.passCubedPct));
   const ineligibleList = platStats.filter((p) => !p.eligible);
   eligibleRanked.forEach((p, idx) => {
     p.rank = idx + 1;

@@ -1,0 +1,18 @@
+{
+  "id": "goal-69-finished-basement-denver",
+  "title": "Hard Semantic: Denver, CO (finished basement)",
+  "category": "hard-semantic-constraints",
+  "prompt": "Find 4-bedroom single-family homes in Denver, CO under $675,000 with a finished basement and fenced yard",
+  "constraints": {
+    "maxPrice": 675000,
+    "minBeds": 4,
+    "keywords": [
+      "finished basement"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

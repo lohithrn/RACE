@@ -1,0 +1,18 @@
+{
+  "id": "goal-62-escrow-taxes-insurance-houston",
+  "title": "First-Time Buyer Finance: Escrow Taxes Insurance Houston",
+  "category": "first-time-buyer-mortgage",
+  "prompt": "Why can my monthly mortgage payment change after year 1 in Houston, TX even with a fixed-rate loan?",
+  "constraints": {
+    "keywords": [
+      "property taxes",
+      "insurance",
+      "escrow"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

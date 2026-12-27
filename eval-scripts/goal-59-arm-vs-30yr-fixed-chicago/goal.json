@@ -1,0 +1,17 @@
+{
+  "id": "goal-59-arm-vs-30yr-fixed-chicago",
+  "title": "First-Time Buyer Finance: Arm Vs 30Yr Fixed Chicago",
+  "category": "first-time-buyer-mortgage",
+  "prompt": "Should a first-time buyer planning to move in 5 years choose a 7/6 ARM or a 30-year fixed mortgage in Chicago, IL?",
+  "constraints": {
+    "keywords": [
+      "ARM",
+      "fixed"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "goal-99-escalation-clause-risks",
+  "title": "Hard Advisory & Multi-Turn: Escalation Clause Risks",
+  "category": "advisory-and-multiturn",
+  "prompt": "When does using an escalation clause in a bidding war help a buyer, and what cap/proof terms should protect me?",
+  "constraints": {
+    "keywords": [
+      "escalation clause"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "goal-91-multi-turn-narrow-hoa-chicago",
+  "title": "Hard Advisory & Multi-Turn: Multi Turn Narrow Hoa Chicago",
+  "category": "advisory-and-multiturn",
+  "prompt": "Start with 2-bedroom condos in Chicago, IL under $450,000, then narrow down to Walk Score 85+, HOA under $350/mo, and in-unit laundry",
+  "constraints": {
+    "keywords": [
+      "Walk Score",
+      "HOA"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

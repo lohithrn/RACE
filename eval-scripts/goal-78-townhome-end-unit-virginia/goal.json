@@ -1,0 +1,18 @@
+{
+  "id": "goal-78-townhome-end-unit-virginia",
+  "title": "Hard Semantic: Alexandria, VA (end-unit)",
+  "category": "hard-semantic-constraints",
+  "prompt": "Find 3-bedroom end-unit townhomes in Alexandria, VA under $725,000 with HOA under $300/month and 2 parking spaces",
+  "constraints": {
+    "maxPrice": 725000,
+    "minBeds": 3,
+    "keywords": [
+      "end-unit"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

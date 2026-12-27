@@ -1,0 +1,17 @@
+{
+  "id": "goal-57-gift-funds-downpayment-charlotte",
+  "title": "First-Time Buyer Finance: Gift Funds Downpayment Charlotte",
+  "category": "first-time-buyer-mortgage",
+  "prompt": "Can I use gift money from my parents for a 5% down payment in Charlotte, NC and what documentation does the lender need?",
+  "constraints": {
+    "keywords": [
+      "gift",
+      "letter"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

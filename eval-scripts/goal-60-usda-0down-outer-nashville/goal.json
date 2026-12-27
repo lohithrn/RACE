@@ -1,0 +1,17 @@
+{
+  "id": "goal-60-usda-0down-outer-nashville",
+  "title": "First-Time Buyer Finance: Usda 0Down Outer Nashville",
+  "category": "first-time-buyer-mortgage",
+  "prompt": "Which areas outside Nashville, TN qualify for 0% down USDA rural development loans for homes under $375,000?",
+  "constraints": {
+    "keywords": [
+      "USDA",
+      "rural"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "goal-65-student-loans-fha-atlanta",
+  "title": "First-Time Buyer Finance: Student Loans Fha Atlanta",
+  "category": "first-time-buyer-mortgage",
+  "prompt": "How do student loans on an income-driven repayment plan affect my FHA mortgage qualification in Atlanta, GA?",
+  "constraints": {
+    "keywords": [
+      "student loans",
+      "FHA"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

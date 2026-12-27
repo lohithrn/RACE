@@ -1,0 +1,18 @@
+{
+  "id": "goal-88-hoa-reserve-study-chicago",
+  "title": "Hard Advisory & Multi-Turn: Hoa Reserve Study Chicago",
+  "category": "advisory-and-multiturn",
+  "prompt": "What red flags should I look for in a Chicago condo's HOA financial statements and reserve study before waiving review?",
+  "constraints": {
+    "keywords": [
+      "HOA",
+      "reserves",
+      "special assessment"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

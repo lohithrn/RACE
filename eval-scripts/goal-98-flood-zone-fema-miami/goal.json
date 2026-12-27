@@ -1,0 +1,18 @@
+{
+  "id": "goal-98-flood-zone-fema-miami",
+  "title": "Hard Advisory & Multi-Turn: Flood Zone Fema Miami",
+  "category": "advisory-and-multiturn",
+  "prompt": "If a home in Miami, FL is in FEMA Flood Zone AE, how does flood insurance get priced and escrowed?",
+  "constraints": {
+    "keywords": [
+      "flood",
+      "FEMA",
+      "Zone AE"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

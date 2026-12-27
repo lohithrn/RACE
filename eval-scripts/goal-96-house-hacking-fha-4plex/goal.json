@@ -1,0 +1,18 @@
+{
+  "id": "goal-96-house-hacking-fha-4plex",
+  "title": "Hard Advisory & Multi-Turn: House Hacking Fha 4Plex",
+  "category": "advisory-and-multiturn",
+  "prompt": "Can I use a 3.5% down FHA loan to buy a triplex or fourplex, live in one unit, and count projected rent toward qualifying?",
+  "constraints": {
+    "keywords": [
+      "FHA",
+      "self-sufficiency",
+      "rental income"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "goal-23-boston-backbay-walk",
+  "title": "Boston, MA Condos: 2bd Exact, Walk Score 90+, HOA <= $600, <$750K",
+  "category": "walkscore-hoa-exact",
+  "prompt": "Find a 2-bedroom condo in Boston, MA with a Walk Score of 90 or higher, HOA under $600/month, and hardwood floors under $750,000",
+  "constraints": {
+    "maxPrice": 750000,
+    "minBeds": 2,
+    "maxBeds": 2,
+    "maxHoa": 600,
+    "minWalkScore": 90,
+    "propertyType": "condo",
+    "keywords": [
+      "hardwood floors"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}

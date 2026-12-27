@@ -1,0 +1,18 @@
+{
+  "id": "goal-79-multi-family-duplex-milwaukee",
+  "title": "Hard Semantic: Milwaukee, WI (multi-family)",
+  "category": "hard-semantic-constraints",
+  "prompt": "Find 2-to-4 unit multi-family duplex properties in Milwaukee, WI under $360,000 with separate utilities for house hacking",
+  "constraints": {
+    "maxPrice": 360000,
+    "minBeds": 2,
+    "keywords": [
+      "multi-family"
+    ]
+  },
+  "platforms": {
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
+  }
+}
