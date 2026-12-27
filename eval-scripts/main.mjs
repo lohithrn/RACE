@@ -1,12 +1,33 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { buildReport } from './lib/build-report.mjs';
 
-// Add eval folder names here in execution order.
-// Each folder can contain a `run.mjs`, `run.js`, `run.py`, or `run.sh`.
+// All 20 Real Estate Goals evaluated when eval_tests="*"
 export const SCRIPTS = [
-  'verify-desktop',
+  'goal-01-3bed-5acre',
+  'goal-02-starter-under-350k',
+  'goal-03-waterfront-lake-cabin',
+  'goal-04-duplex-investment-caprate',
+  'goal-05-new-construction-hoa-free',
+  'goal-06-solar-ev-smart-home',
+  'goal-07-top-school-district',
+  'goal-08-walkable-urban-condo',
+  'goal-09-senior-single-story',
+  'goal-10-horse-ranch-10acres',
+  'goal-11-fixer-upper-value-add',
+  'goal-12-adu-inlaw-suite',
+  'goal-13-mountain-view-retreat',
+  'goal-14-pool-outdoor-kitchen',
+  'goal-15-vacant-land-utilities',
+  'goal-16-luxury-estate-over-2m',
+  'goal-17-commuter-rail-access',
+  'goal-18-low-property-tax-county',
+  'goal-19-townhouse-low-maintenance',
+  'goal-20-short-term-rental-cabin',
 ];
+
+const ALL_KNOWN = [...SCRIPTS, 'verify-desktop'];
 
 const SCRIPTS_ROOT = path.dirname(new URL(import.meta.url).pathname);
 const RESULTS_ROOT = process.env.EVAL_RESULTS_ROOT || '/home/dev/eval-results';
@@ -15,9 +36,9 @@ const filterArg = process.argv[2]?.trim();
 let toRun = SCRIPTS;
 if (filterArg && filterArg !== '*') {
   const requested = filterArg.split(',').map((s) => s.trim()).filter(Boolean);
-  const unknown = requested.filter((s) => !SCRIPTS.includes(s));
+  const unknown = requested.filter((s) => !ALL_KNOWN.includes(s));
   if (unknown.length > 0) {
-    console.error(`Unknown eval(s): ${unknown.join(', ')}. Available: ${SCRIPTS.join(', ')}`);
+    console.error(`Unknown eval(s): ${unknown.join(', ')}. Available: ${ALL_KNOWN.join(', ')}`);
     process.exit(1);
   }
   toRun = requested;
@@ -74,5 +95,9 @@ for (const name of toRun) {
 
 const reportPath = path.join(RESULTS_ROOT, 'summary.json');
 fs.writeFileSync(reportPath, JSON.stringify({ ok: allOk, timestamp: new Date().toISOString(), results: summary }, null, 2));
+const htmlReportPath = buildReport(RESULTS_ROOT);
 console.log(`\nSummary written to ${reportPath}`);
+if (htmlReportPath) {
+  console.log(`HTML benchmark report written to ${htmlReportPath}`);
+}
 if (!allOk) process.exit(1);

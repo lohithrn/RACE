@@ -1,0 +1,18 @@
+{
+  "id": "goal-15-vacant-land-utilities",
+  "title": "Buildable land 2-5 acres with utilities (Bend OR)",
+  "prompt": "Find buildable residential land 2+ acres near Bend, OR",
+  "constraints": {
+    "minAcres": 2,
+    "keywords": [
+      "acre",
+      "land",
+      "lot"
+    ]
+  },
+  "urls": {
+    "realtor": "https://www.realtor.com/realestateandhomes-search/Bend_OR/type-land/lot-sqft-87120",
+    "zillow": "https://www.zillow.com/bend-or/land/",
+    "redfin": "https://www.redfin.com/city/1535/OR/Bend/filter/property-type=land,min-lot-size=2-acre"
+  }
+}

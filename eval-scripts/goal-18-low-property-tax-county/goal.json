@@ -1,0 +1,18 @@
+{
+  "id": "goal-18-low-property-tax-county",
+  "title": "3-bed under $450k low-tax county (Chattanooga TN)",
+  "prompt": "Find 3+ bedroom single-family homes under $450,000 in Chattanooga, TN",
+  "constraints": {
+    "minBeds": 3,
+    "maxPrice": 450000,
+    "keywords": [
+      "bed",
+      "$"
+    ]
+  },
+  "urls": {
+    "realtor": "https://www.realtor.com/realestateandhomes-search/Chattanooga_TN/beds-3/price-na-450000",
+    "zillow": "https://www.zillow.com/chattanooga-tn/3-_beds/",
+    "redfin": "https://www.redfin.com/city/3641/TN/Chattanooga/filter/min-beds=3,max-price=450k"
+  }
+}

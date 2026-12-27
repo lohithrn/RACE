@@ -1,0 +1,17 @@
+{
+  "id": "goal-07-top-school-district",
+  "title": "Family 4-bed near top schools (Plano TX)",
+  "prompt": "Find 4+ bedroom single-family homes near top-rated schools in Plano, TX",
+  "constraints": {
+    "minBeds": 4,
+    "keywords": [
+      "bed",
+      "bath"
+    ]
+  },
+  "urls": {
+    "realtor": "https://www.realtor.com/realestateandhomes-search/Plano_TX/beds-4/type-single-family-home",
+    "zillow": "https://www.zillow.com/plano-tx/4-_beds/",
+    "redfin": "https://www.redfin.com/city/30828/TX/Plano/filter/property-type=house,min-beds=4"
+  }
+}

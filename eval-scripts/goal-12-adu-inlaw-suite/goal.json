@@ -1,0 +1,18 @@
+{
+  "id": "goal-12-adu-inlaw-suite",
+  "title": "Home with detached ADU / guest house (Portland OR)",
+  "prompt": "Find 3+ bedroom homes with an ADU or guest house in Portland, OR",
+  "constraints": {
+    "minBeds": 3,
+    "keywords": [
+      "adu",
+      "guest",
+      "bed"
+    ]
+  },
+  "urls": {
+    "realtor": "https://www.realtor.com/realestateandhomes-search/Portland_OR/beds-3/keyword-adu",
+    "zillow": "https://www.zillow.com/portland-or/3-_beds/",
+    "redfin": "https://www.redfin.com/city/30772/OR/Portland/filter/min-beds=3"
+  }
+}

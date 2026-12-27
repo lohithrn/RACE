@@ -1,0 +1,19 @@
+{
+  "id": "goal-13-mountain-view-retreat",
+  "title": "Mountain view 3-bed on 1+ acre (Asheville NC)",
+  "prompt": "Find 3+ bedroom mountain-view homes on 1+ acre near Asheville, NC",
+  "constraints": {
+    "minBeds": 3,
+    "minAcres": 1,
+    "keywords": [
+      "mountain",
+      "acre",
+      "bed"
+    ]
+  },
+  "urls": {
+    "realtor": "https://www.realtor.com/realestateandhomes-search/Asheville_NC/beds-3/lot-sqft-43560",
+    "zillow": "https://www.zillow.com/asheville-nc/3-_beds/",
+    "redfin": "https://www.redfin.com/city/741/NC/Asheville/filter/min-beds=3,min-lot-size=1-acre"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "goal-20-short-term-rental-cabin",
+  "title": "STR-friendly 3-bed cabin (Gatlinburg TN)",
+  "prompt": "Find 3+ bedroom vacation/cabin homes suitable for short-term rentals in Gatlinburg, TN",
+  "constraints": {
+    "minBeds": 3,
+    "keywords": [
+      "cabin",
+      "bed"
+    ]
+  },
+  "urls": {
+    "realtor": "https://www.realtor.com/realestateandhomes-search/Gatlinburg_TN/beds-3",
+    "zillow": "https://www.zillow.com/gatlinburg-tn/3-_beds/",
+    "redfin": "https://www.redfin.com/city/7141/TN/Gatlinburg/filter/min-beds=3"
+  }
+}

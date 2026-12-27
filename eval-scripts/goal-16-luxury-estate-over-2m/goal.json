@@ -1,0 +1,18 @@
+{
+  "id": "goal-16-luxury-estate-over-2m",
+  "title": "Luxury 5+ bed estate over $2M (Naples FL)",
+  "prompt": "Find 5+ bedroom luxury estates priced over $2,000,000 in Naples, FL",
+  "constraints": {
+    "minBeds": 5,
+    "minPrice": 2000000,
+    "keywords": [
+      "bed",
+      "bath"
+    ]
+  },
+  "urls": {
+    "realtor": "https://www.realtor.com/realestateandhomes-search/Naples_FL/beds-5/price-2000000-na",
+    "zillow": "https://www.zillow.com/naples-fl/luxury-homes/",
+    "redfin": "https://www.redfin.com/city/12789/FL/Naples/filter/min-beds=5,min-price=2M"
+  }
+}

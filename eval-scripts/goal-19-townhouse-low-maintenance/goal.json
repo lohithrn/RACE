@@ -1,0 +1,18 @@
+{
+  "id": "goal-19-townhouse-low-maintenance",
+  "title": "3-bed townhouse under $500k (Denver CO)",
+  "prompt": "Find 3+ bedroom townhomes with garage under $500,000 in Denver, CO",
+  "constraints": {
+    "minBeds": 3,
+    "maxPrice": 500000,
+    "keywords": [
+      "town",
+      "bed"
+    ]
+  },
+  "urls": {
+    "realtor": "https://www.realtor.com/realestateandhomes-search/Denver_CO/beds-3/type-townhome/price-na-500000",
+    "zillow": "https://www.zillow.com/denver-co/townhomes/3-_beds/",
+    "redfin": "https://www.redfin.com/city/5155/CO/Denver/filter/property-type=townhouse,min-beds=3,max-price=500k"
+  }
+}

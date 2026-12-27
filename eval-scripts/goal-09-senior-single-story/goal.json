@@ -1,0 +1,18 @@
+{
+  "id": "goal-09-senior-single-story",
+  "title": "Single-story 2+ bed accessible home (Scottsdale AZ)",
+  "prompt": "Find single-story 2+ bedroom ranch homes in Scottsdale, AZ",
+  "constraints": {
+    "minBeds": 2,
+    "keywords": [
+      "single",
+      "story",
+      "bed"
+    ]
+  },
+  "urls": {
+    "realtor": "https://www.realtor.com/realestateandhomes-search/Scottsdale_AZ/beds-2/features-single-story",
+    "zillow": "https://www.zillow.com/scottsdale-az/single-story-homes/",
+    "redfin": "https://www.redfin.com/city/16660/AZ/Scottsdale/filter/min-beds=2,max-stories=1"
+  }
+}

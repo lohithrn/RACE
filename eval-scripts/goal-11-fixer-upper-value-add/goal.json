@@ -1,0 +1,17 @@
+{
+  "id": "goal-11-fixer-upper-value-add",
+  "title": "Fixer-upper under $250k for BRRRR (Cleveland OH)",
+  "prompt": "Find fixer-upper single-family homes under $250,000 in Cleveland, OH",
+  "constraints": {
+    "maxPrice": 250000,
+    "keywords": [
+      "bed",
+      "$"
+    ]
+  },
+  "urls": {
+    "realtor": "https://www.realtor.com/realestateandhomes-search/Cleveland_OH/price-na-250000/keyword-fixer",
+    "zillow": "https://www.zillow.com/cleveland-oh/",
+    "redfin": "https://www.redfin.com/city/4145/OH/Cleveland/filter/property-type=house,max-price=250k"
+  }
+}

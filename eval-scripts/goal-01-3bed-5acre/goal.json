@@ -1,0 +1,18 @@
+{
+  "id": "goal-01-3bed-5acre",
+  "title": "Buy 3+ bed home on 5+ acres (Austin TX area)",
+  "prompt": "Find 3-bedroom homes for sale on at least 5 acres near Austin, TX",
+  "constraints": {
+    "minBeds": 3,
+    "minAcres": 5,
+    "keywords": [
+      "acre",
+      "bed"
+    ]
+  },
+  "urls": {
+    "realtor": "https://www.realtor.com/realestateandhomes-search/Austin_TX/beds-3/lot-sqft-217800",
+    "zillow": "https://www.zillow.com/austin-tx/3-_beds/?searchQueryState=%7B%22filterState%22%3A%7B%22beds%22%3A%7B%22min%22%3A3%7D%2C%22lot%22%3A%7B%22min%22%3A217800%7D%7D%7D",
+    "redfin": "https://www.redfin.com/city/30818/TX/Austin/filter/min-beds=3,min-lot-size=5-acre"
+  }
+}

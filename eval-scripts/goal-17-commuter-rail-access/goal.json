@@ -1,0 +1,17 @@
+{
+  "id": "goal-17-commuter-rail-access",
+  "title": "3-bed home near commuter rail (Naperville IL)",
+  "prompt": "Find 3+ bedroom homes near Metra commuter rail in Naperville, IL",
+  "constraints": {
+    "minBeds": 3,
+    "keywords": [
+      "bed",
+      "bath"
+    ]
+  },
+  "urls": {
+    "realtor": "https://www.realtor.com/realestateandhomes-search/Naperville_IL/beds-3",
+    "zillow": "https://www.zillow.com/naperville-il/3-_beds/",
+    "redfin": "https://www.redfin.com/city/12767/IL/Naperville/filter/min-beds=3"
+  }
+}

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RACE Real Estate Eval Benchmark Report</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #121a2e;
+      --border: #24304d;
+      --text: #e5ecf6;
+      --muted: #93a4c3;
+      --realtor: #ef4444;
+      --zillow: #3b82f6;
+      --redfin: #10b981;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1200px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    .sub { color: var(--muted); font-size: 14px; }
+    .badge {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--accent);
+    }
+    .winner-banner {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(59, 130, 246, 0.12));
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 24px;
+    }
+    .winner-banner h2 { margin: 0 0 6px; font-size: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 15px; }
+    .metric-big { font-size: 28px; font-weight: 800; margin: 4px 0; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .bar-row { margin: 10px 0; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+    .bar-track { height: 10px; background: #1c2742; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    .fill-realtor { background: var(--realtor); }
+    .fill-zillow { background: var(--zillow); }
+    .fill-redfin { background: var(--redfin); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+    th, td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-size: 13px;
+      vertical-align: top;
+    }
+    th { background: #162038; color: var(--muted); font-weight: 600; }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .pill-pass { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+    .pill-fail { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+    .thumbs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .thumbs a {
+      color: var(--accent);
+      font-size: 12px;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .thumbs a:hover { border-color: var(--accent); }
+    footer { color: var(--muted); font-size: 12px; margin-top: 24px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>RACE Real Estate Agent Benchmark Report</h1>
+        <div class="sub">Deterministic Playwright Multi-Trial Evaluation (non-AI HTML template) &bull; Generated {{TIMESTAMP}}</div>
+      </div>
+      <div>
+        <span class="badge">Goals Evaluated: {{GOALS_COUNT}} &bull; Trials/Goal: {{TRIALS_PER_GOAL}}</span>
+      </div>
+    </header>
+
+    <section class="winner-banner">
+      <h2>Overall Benchmark Winner: {{OVERALL_WINNER}} (Composite Score: {{OVERALL_WINNER_SCORE}} / 100)</h2>
+      <div class="sub">{{WINNER_SUMMARY_TEXT}}</div>
+    </section>
+
+    <section class="grid-3">
+      {{PLATFORM_CARDS}}
+    </section>
+
+    <h2>5 Core Benchmarks (Realtor.com Real Assist vs Zillow vs Redfin)</h2>
+    <section class="grid-5">
+      {{FIVE_BENCHMARK_CARDS}}
+    </section>
+
+    <h2>How One Beats Another (Deterministic Pairwise Deltas)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Matchup</th>
+          <th>Better Platform</th>
+          <th>Composite Delta</th>
+          <th>Measured Advantages</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{PAIRWISE_ROWS}}
+      </tbody>
+    </table>
+
+    <h2>Per-Goal Results &amp; Screenshots</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Goal</th>
+          <th>Winner</th>
+          <th>Realtor.com (Real Assist)</th>
+          <th>Zillow</th>
+          <th>Redfin</th>
+          <th>Artifacts</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{GOAL_ROWS}}
+      </tbody>
+    </table>
+
+    <footer>
+      Report built deterministically from <code>summary.json</code> and per-goal <code>results.json</code>. Zero LLM prose generation.
+    </footer>
+  </div>
+</body>
+</html>
