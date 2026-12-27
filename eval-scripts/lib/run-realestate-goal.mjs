@@ -30,24 +30,21 @@ const BOT_PATTERNS = [
   /attention required!?\s*\|\s*cloudflare/i,
   /are you a robot/i,
   /unusual traffic/i,
+  /pardon our interruption/i,
 ];
 
-function checkBotBlock(title, bodyText, listingsCount = 0) {
+function checkUnableReason(httpStatus, title, bodyText, listingsCount = 0) {
+  if (httpStatus && (httpStatus === 403 || httpStatus === 429 || httpStatus >= 500)) {
+    return `http_${httpStatus}_blocked`;
+  }
   const combined = `${title || ''}\n${(bodyText || '').slice(0, 3000)}`;
   for (const re of BOT_PATTERNS) {
-    if (re.test(combined)) return re.source;
+    if (re.test(combined)) return `bot_wall:${re.source}`;
   }
   if (listingsCount === 0 && (bodyText || '').trim().length < 250) {
-    return 'empty_or_interstitial_challenge';
+    return 'empty_or_blank_page';
   }
   return null;
-}
-
-function parseNumber(str) {
-  if (!str) return null;
-  const cleaned = String(str).replace(/,/g, '');
-  const m = cleaned.match(/(\d+(?:\.\d+)?)/);
-  return m ? Number(m[1]) : null;
 }
 
 function evaluateConstraints(listings, bodyText, constraints = {}) {
@@ -189,6 +186,13 @@ async function tryRealAssist(page, promptText) {
   }
 }
 
+function derivePlatformOutcome(passCount, failCount, unableCount) {
+  if (passCount > 0 && passCount >= failCount && passCount >= unableCount) return 'PASS';
+  if (unableCount > 0 && failCount === 0 && passCount === 0) return 'UNABLE';
+  if (unableCount > failCount && passCount === 0) return 'UNABLE';
+  return 'FAIL';
+}
+
 export async function runRealEstateGoal(callerUrl) {
   const goalDir = path.dirname(new URL(callerUrl).pathname);
   const goalSpec = JSON.parse(fs.readFileSync(path.join(goalDir, 'goal.json'), 'utf8'));
@@ -235,8 +239,9 @@ export async function runRealEstateGoal(callerUrl) {
           userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
         });
         const page = await context.newPage();
-        await page.goto(plat.url, { waitUntil: 'domcontentloaded', timeout: 25000 });
-        await page.waitForTimeout(2500);
+        const resp = await page.goto(plat.url, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => null);
+        const httpStatus = resp ? resp.status() : null;
+        await page.waitForTimeout(3500);
         ttfrMs = Date.now() - started;
 
         let realAssist = null;
@@ -245,7 +250,7 @@ export async function runRealEstateGoal(callerUrl) {
         }
 
         const extracted = await extractListingsFromPage(page, plat.key);
-        const botReason = checkBotBlock(extracted.title, extracted.bodyText, extracted.listings.length);
+        const unableReason = checkUnableReason(httpStatus, extracted.title, extracted.bodyText, extracted.listings.length);
         await page.screenshot({ path: path.join(resultsDir, shotFile), fullPage: false }).catch(() => {
           shotFile = null;
         });
@@ -253,14 +258,23 @@ export async function runRealEstateGoal(callerUrl) {
         const latencyMs = Date.now() - started;
         const constraintEval = evaluateConstraints(extracted.listings, extracted.bodyText, goalSpec.constraints);
         const richnessPct = calcRichness(extracted.listings);
-        const unblocked = !botReason;
-        const passed = unblocked && (extracted.listings.length > 0 || constraintEval.accuracyPct >= 60);
+
+        let status;
+        if (unableReason) {
+          status = 'UNABLE';
+        } else if (extracted.listings.length > 0 && constraintEval.accuracyPct >= 60) {
+          status = 'PASS';
+        } else {
+          status = 'FAIL';
+        }
 
         trialRuns.push({
           trial: t,
-          passed,
-          unblocked,
-          botBlockReason: botReason,
+          status,
+          passed: status === 'PASS',
+          unblocked: status !== 'UNABLE',
+          httpStatus,
+          unableReason,
           ttfrMs,
           latencyMs,
           listingsCount: extracted.listings.length,
@@ -276,9 +290,11 @@ export async function runRealEstateGoal(callerUrl) {
         const latencyMs = Date.now() - started;
         trialRuns.push({
           trial: t,
+          status: 'UNABLE',
           passed: false,
           unblocked: false,
-          botBlockReason: `error: ${String(err.message || err).slice(0, 140)}`,
+          httpStatus: null,
+          unableReason: `runtime_error:${String(err.message || err).slice(0, 120)}`,
           ttfrMs: ttfrMs || latencyMs,
           latencyMs,
           listingsCount: 0,
@@ -294,18 +310,20 @@ export async function runRealEstateGoal(callerUrl) {
       }
     }
 
-    const passCount = trialRuns.filter((r) => r.passed).length;
-    const unblockedCount = trialRuns.filter((r) => r.unblocked).length;
+    const passCount = trialRuns.filter((r) => r.status === 'PASS').length;
+    const failCount = trialRuns.filter((r) => r.status === 'FAIL').length;
+    const unableCount = trialRuns.filter((r) => r.status === 'UNABLE').length;
+    const outcome = derivePlatformOutcome(passCount, failCount, unableCount);
+
     const passAt1 = passCount / trials;
     const passCubed = Number(Math.pow(passAt1, 3).toFixed(4));
     const avgConstraint = Math.round(trialRuns.reduce((s, r) => s + r.constraintAccuracyPct, 0) / trials);
     const avgRichness = Math.round(trialRuns.reduce((s, r) => s + r.dataRichnessPct, 0) / trials);
     const avgTtfrMs = Math.round(trialRuns.reduce((s, r) => s + (r.ttfrMs || r.latencyMs), 0) / trials);
     const avgLatencyMs = Math.round(trialRuns.reduce((s, r) => s + r.latencyMs, 0) / trials);
-    const unblockedRatePct = Math.round((unblockedCount / trials) * 100);
+    const unblockedRatePct = Math.round(((trials - unableCount) / trials) * 100);
     const speedScore = Math.max(0, Math.min(100, Math.round(100 - (avgLatencyMs / 25000) * 100)));
 
-    // Weighted deterministic composite benchmark (0 - 100)
     const compositeScore = Math.round(
       passCubed * 100 * 0.30 +
       avgConstraint * 0.25 +
@@ -319,7 +337,10 @@ export async function runRealEstateGoal(callerUrl) {
       label: plat.label,
       url: plat.url,
       trials,
+      outcome,
       passCount,
+      failCount,
+      unableCount,
       passAt1Pct: Math.round(passAt1 * 100),
       passCubed,
       passCubedPct: Math.round(passCubed * 100),
@@ -335,6 +356,10 @@ export async function runRealEstateGoal(callerUrl) {
   }
 
   const ranked = Object.values(platformSummaries).sort((a, b) => b.compositeScore - a.compositeScore);
+  ranked.forEach((p, idx) => {
+    p.rank = idx + 1;
+  });
+
   const output = {
     goalId: goalSpec.id,
     title: goalSpec.title,
@@ -348,5 +373,5 @@ export async function runRealEstateGoal(callerUrl) {
   };
 
   fs.writeFileSync(path.join(resultsDir, 'results.json'), JSON.stringify(output, null, 2));
-  console.log(`[${goalSpec.id}] Winner: ${output.winnerLabel} | pass^3: R=${platformSummaries.realtor.passCubedPct}% Z=${platformSummaries.zillow.passCubedPct}% RF=${platformSummaries.redfin.passCubedPct}%`);
+  console.log(`[${goalSpec.id}] #1 ${output.winnerLabel} | Outcomes: R=${platformSummaries.realtor.outcome} Z=${platformSummaries.zillow.outcome} RF=${platformSummaries.redfin.outcome}`);
 }

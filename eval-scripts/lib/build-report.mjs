@@ -20,12 +20,26 @@ function avg(arr) {
   return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
 }
 
+function sum(arr) {
+  return arr.reduce((a, b) => a + b, 0);
+}
+
+function outcomeClass(outcome) {
+  if (outcome === 'PASS') return 'pill-pass';
+  if (outcome === 'UNABLE') return 'pill-unable';
+  return 'pill-fail';
+}
+
 function summarizePlatform(goalResults, platKey) {
   const entries = goalResults.map((g) => g.platforms?.[platKey]).filter(Boolean);
+  const meta = PLATFORMS.find((p) => p.key === platKey);
   return {
     key: platKey,
-    label: PLATFORMS.find((p) => p.key === platKey).label,
-    fillClass: PLATFORMS.find((p) => p.key === platKey).fillClass,
+    label: meta.label,
+    fillClass: meta.fillClass,
+    passTotal: sum(entries.map((e) => e.passCount || 0)),
+    failTotal: sum(entries.map((e) => e.failCount || 0)),
+    unableTotal: sum(entries.map((e) => e.unableCount || 0)),
     passCubedPct: Math.round(avg(entries.map((e) => e.passCubedPct || 0))),
     passAt1Pct: Math.round(avg(entries.map((e) => e.passAt1Pct || 0))),
     constraintAccuracyPct: Math.round(avg(entries.map((e) => e.constraintAccuracyPct || 0))),
@@ -38,13 +52,14 @@ function summarizePlatform(goalResults, platKey) {
   };
 }
 
-function renderBenchmarkCard(title, subtitle, platStats, valueFn, widthFn) {
-  const rows = platStats
+function renderBenchmarkCard(title, subtitle, platStats, sortFn, valueFn, widthFn) {
+  const sorted = [...platStats].sort(sortFn);
+  const rows = sorted
     .map(
-      (p) => `
+      (p, idx) => `
       <div class="bar-row">
-        <div class="bar-label"><span>${esc(p.label)}</span><strong>${esc(valueFn(p))}</strong></div>
-        <div class="bar-track"><div class="bar-fill ${p.fillClass}" style="width:${Math.max(2, Math.min(100, widthFn(p)))}%"></div></div>
+        <div class="bar-label"><span><strong>#${idx + 1}</strong> ${esc(p.label)}</span><strong>${esc(valueFn(p))}</strong></div>
+        <div class="bar-track"><div class="bar-fill ${p.fillClass}" style="width:${Math.max(3, Math.min(100, widthFn(p)))}%"></div></div>
       </div>`
     )
     .join('');
@@ -61,7 +76,7 @@ function comparePair(a, b) {
   if (better.constraintAccuracyPct > other.constraintAccuracyPct)
     reasons.push(`Constraint accuracy +${better.constraintAccuracyPct - other.constraintAccuracyPct}%`);
   if (better.unblockedRatePct > other.unblockedRatePct)
-    reasons.push(`Unblocked rate +${better.unblockedRatePct - other.unblockedRatePct}%`);
+    reasons.push(`Evaluable rate +${better.unblockedRatePct - other.unblockedRatePct}%`);
   if (better.dataRichnessPct > other.dataRichnessPct)
     reasons.push(`Data richness +${better.dataRichnessPct - other.dataRichnessPct}%`);
   if (better.avgTtfrMs < other.avgTtfrMs)
@@ -70,7 +85,7 @@ function comparePair(a, b) {
 
   return `<tr>
     <td>${esc(a.label)} vs ${esc(b.label)}</td>
-    <td><strong>${esc(better.label)}</strong></td>
+    <td><strong>#${better.rank} ${esc(better.label)}</strong></td>
     <td>+${delta} pts</td>
     <td>${esc(reasons.join(' • '))}</td>
   </tr>`;
@@ -100,60 +115,79 @@ export function buildReport(resultsRoot) {
 
   const platStats = PLATFORMS.map((p) => summarizePlatform(goalResults, p.key));
   const ranked = [...platStats].sort((a, b) => b.compositeScore - a.compositeScore);
+  ranked.forEach((p, idx) => {
+    p.rank = idx + 1;
+  });
+
   const winner = ranked[0];
   const runnerUp = ranked[1];
   const trialsPerGoal = goalResults[0]?.trials || 3;
 
   const platformCards = ranked
     .map(
-      (p, idx) => `
-      <div class="card">
-        <div class="muted">Rank #${idx + 1}</div>
+      (p) => `
+      <div class="card rank-${p.rank}">
+        <span class="rank-badge rank-badge-${p.rank}">Rank #${p.rank}</span>
         <h3>${esc(p.label)}</h3>
         <div class="metric-big">${p.compositeScore} / 100</div>
+        <div class="muted" style="margin-bottom:8px;">
+          <span class="pill pill-pass">${p.passTotal} PASS</span>
+          <span class="pill pill-fail">${p.failTotal} FAIL</span>
+          <span class="pill pill-unable">${p.unableTotal} UNABLE</span>
+        </div>
         <div class="muted">
           pass^3: <strong>${p.passCubedPct}%</strong> (pass@1: ${p.passAt1Pct}%)<br>
           Constraints: <strong>${p.constraintAccuracyPct}%</strong> &bull; Richness: <strong>${p.dataRichnessPct}%</strong><br>
-          Unblocked: <strong>${p.unblockedRatePct}%</strong> &bull; Avg TTFR: <strong>${p.avgTtfrMs} ms</strong>
+          Evaluable: <strong>${p.unblockedRatePct}%</strong> &bull; Avg TTFR: <strong>${p.avgTtfrMs} ms</strong>
         </div>
       </div>`
     )
     .join('');
 
   const fiveBenchmarkCards = [
-    renderBenchmarkCard('1. pass^3 (3-Run Consistency)', 'Probability all 3 trials pass', platStats, (p) => `${p.passCubedPct}%`, (p) => p.passCubedPct),
-    renderBenchmarkCard('2. Constraint Accuracy', 'Beds, acres, price, type match', platStats, (p) => `${p.constraintAccuracyPct}%`, (p) => p.constraintAccuracyPct),
-    renderBenchmarkCard('3. Unblocked Rate', '100% minus bot-wall/CAPTCHA rate', platStats, (p) => `${p.unblockedRatePct}%`, (p) => p.unblockedRatePct),
-    renderBenchmarkCard('4. Data Richness', 'Price, beds, baths, lot, address, URL', platStats, (p) => `${p.dataRichnessPct}%`, (p) => p.dataRichnessPct),
-    renderBenchmarkCard('5. Speed Score (TTFR)', 'Latency to first result (ms)', platStats, (p) => `${p.avgTtfrMs} ms`, (p) => p.speedScore),
+    renderBenchmarkCard('1. pass^3 (3-Run Consistency)', 'Probability all 3 trials PASS', platStats, (a, b) => b.passCubedPct - a.passCubedPct, (p) => `${p.passCubedPct}%`, (p) => p.passCubedPct),
+    renderBenchmarkCard('2. Constraint Accuracy', 'Beds, acres, price, keywords', platStats, (a, b) => b.constraintAccuracyPct - a.constraintAccuracyPct, (p) => `${p.constraintAccuracyPct}%`, (p) => p.constraintAccuracyPct),
+    renderBenchmarkCard('3. Evaluable Rate', '100% minus UNABLE rate', platStats, (a, b) => b.unblockedRatePct - a.unblockedRatePct, (p) => `${p.unblockedRatePct}%`, (p) => p.unblockedRatePct),
+    renderBenchmarkCard('4. Data Richness', 'Price, beds, baths, lot, address, URL', platStats, (a, b) => b.dataRichnessPct - a.dataRichnessPct, (p) => `${p.dataRichnessPct}%`, (p) => p.dataRichnessPct),
+    renderBenchmarkCard('5. Speed Score (TTFR)', 'Faster time-to-first-result ranks #1', platStats, (a, b) => a.avgTtfrMs - b.avgTtfrMs, (p) => `${p.avgTtfrMs} ms`, (p) => p.speedScore),
   ].join('');
 
   const pairwiseRows = [
-    comparePair(platStats[0], platStats[1]),
-    comparePair(platStats[1], platStats[2]),
-    comparePair(platStats[0], platStats[2]),
+    comparePair(ranked[0], ranked[1]),
+    comparePair(ranked[1], ranked[2]),
+    comparePair(ranked[0], ranked[2]),
   ].join('');
 
   const goalRows = goalResults
     .map((g) => {
+      const platList = ['realtor', 'zillow', 'redfin']
+        .map((k) => g.platforms?.[k])
+        .filter(Boolean)
+        .sort((a, b) => b.compositeScore - a.compositeScore);
+      const rankSummary = platList.map((p, idx) => `#${idx + 1} ${p.label} (${p.compositeScore})`).join('<br>');
+
       const cell = (k) => {
         const e = g.platforms?.[k];
         if (!e) return '—';
-        const pillCls = e.passCubedPct >= 50 ? 'pill-pass' : 'pill-fail';
-        return `<span class="pill ${pillCls}">pass^3 ${e.passCubedPct}%</span><div class="muted">Score ${e.compositeScore} • ${e.avgTtfrMs} ms • ${e.unblockedRatePct}% unblocked</div>`;
+        const outcome = e.outcome || (e.passCubedPct >= 50 ? 'PASS' : e.unblockedRatePct === 0 ? 'UNABLE' : 'FAIL');
+        const reason = e.runs?.find((r) => r.unableReason)?.unableReason;
+        const reasonNote = outcome === 'UNABLE' && reason ? ` • ${reason}` : '';
+        return `<span class="pill ${outcomeClass(outcome)}">${esc(outcome)}</span>
+          <div class="muted">${e.passCount || 0}P / ${e.failCount || 0}F / ${e.unableCount || 0}U &bull; pass^3 ${e.passCubedPct}%<br>Score ${e.compositeScore} &bull; ${e.avgTtfrMs} ms${esc(reasonNote)}</div>`;
       };
+
       const shots = [];
       for (const k of ['realtor', 'zillow', 'redfin']) {
         const firstShot = g.platforms?.[k]?.runs?.find((r) => r.screenshot)?.screenshot;
         if (firstShot) {
-          shots.push(`<a href="${esc(g.goalId)}/${esc(firstShot)}">${esc(k)}.png</a>`);
+          shots.push(`<a href="${esc(g.goalId)}/${esc(firstShot)}" target="_blank">${esc(k)}.png</a>`);
         }
       }
-      shots.push(`<a href="${esc(g.goalId)}/results.json">results.json</a>`);
+      shots.push(`<a href="${esc(g.goalId)}/results.json" target="_blank">results.json</a>`);
 
       return `<tr>
         <td><strong>${esc(g.goalId)}</strong><div class="muted">${esc(g.title)}</div></td>
-        <td><strong>${esc(g.winnerLabel || '—')}</strong></td>
+        <td class="muted">${rankSummary}</td>
         <td>${cell('realtor')}</td>
         <td>${cell('zillow')}</td>
         <td>${cell('redfin')}</td>
@@ -162,7 +196,7 @@ export function buildReport(resultsRoot) {
     })
     .join('');
 
-  const winnerSummary = `${winner.label} leads ${runnerUp.label} by +${winner.compositeScore - runnerUp.compositeScore} composite points (pass^3: ${winner.passCubedPct}% vs ${runnerUp.passCubedPct}%, Unblocked: ${winner.unblockedRatePct}% vs ${runnerUp.unblockedRatePct}%).`;
+  const winnerSummary = `${winner.label} (#1) leads #2 ${runnerUp.label} by +${winner.compositeScore - runnerUp.compositeScore} composite points (${winner.passTotal} PASS / ${winner.failTotal} FAIL / ${winner.unableTotal} UNABLE vs ${runnerUp.passTotal} PASS / ${runnerUp.failTotal} FAIL / ${runnerUp.unableTotal} UNABLE).`;
 
   const html = template
     .replaceAll('{{TIMESTAMP}}', esc(new Date().toISOString()))
