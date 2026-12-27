@@ -12,8 +12,8 @@
     ]
   },
   "urls": {
-    "realtor": "https://www.realtor.com/realestateandhomes-search/Asheville_NC/beds-3/lot-sqft-43560",
-    "zillow": "https://www.zillow.com/asheville-nc/3-_beds/",
-    "redfin": "https://www.redfin.com/city/741/NC/Asheville/filter/min-beds=3,min-lot-size=1-acre"
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
   }
 }

@@ -10,8 +10,8 @@
     ]
   },
   "urls": {
-    "realtor": "https://www.realtor.com/realestateandhomes-search/Phoenix_AZ/beds-3/keyword-solar",
-    "zillow": "https://www.zillow.com/phoenix-az/3-_beds/",
-    "redfin": "https://www.redfin.com/city/14240/AZ/Phoenix/filter/min-beds=3"
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
   }
 }

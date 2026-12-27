@@ -11,8 +11,8 @@
     ]
   },
   "urls": {
-    "realtor": "https://www.realtor.com/realestateandhomes-search/Portland_OR/beds-3/keyword-adu",
-    "zillow": "https://www.zillow.com/portland-or/3-_beds/",
-    "redfin": "https://www.redfin.com/city/30772/OR/Portland/filter/min-beds=3"
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
   }
 }

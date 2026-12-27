@@ -11,8 +11,8 @@
     ]
   },
   "urls": {
-    "realtor": "https://www.realtor.com/realestateandhomes-search/Austin_TX/beds-3/lot-sqft-217800",
-    "zillow": "https://www.zillow.com/austin-tx/3-_beds/?searchQueryState=%7B%22filterState%22%3A%7B%22beds%22%3A%7B%22min%22%3A3%7D%2C%22lot%22%3A%7B%22min%22%3A217800%7D%7D%7D",
-    "redfin": "https://www.redfin.com/city/30818/TX/Austin/filter/min-beds=3,min-lot-size=5-acre"
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
   }
 }

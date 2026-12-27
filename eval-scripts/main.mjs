@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { buildReport } from './lib/build-report.mjs';
+import { closeAllSessions, runRealEstateGoal } from './lib/run-realestate-goal.mjs';
 
 // All 20 Real Estate Goals evaluated when eval_tests="*"
 export const SCRIPTS = [
@@ -55,42 +56,78 @@ fs.mkdirSync(RESULTS_ROOT, { recursive: true });
 const summary = [];
 let allOk = true;
 
-for (const name of toRun) {
-  const dir = path.join(SCRIPTS_ROOT, name);
-  const outDir = path.join(RESULTS_ROOT, name);
-  fs.mkdirSync(outDir, { recursive: true });
+try {
+  for (const name of toRun) {
+    const dir = path.join(SCRIPTS_ROOT, name);
+    const outDir = path.join(RESULTS_ROOT, name);
+    fs.mkdirSync(outDir, { recursive: true });
 
-  const entry = ENTRYPOINTS.find((e) => fs.existsSync(path.join(dir, e.file)));
-  if (!entry) {
-    console.error(`[${name}] No run.mjs / run.js / run.py / run.sh found in ${dir}`);
-    summary.push({ name, ok: false, error: 'missing entrypoint' });
-    allOk = false;
-    continue;
+    const goalJsonPath = path.join(dir, 'goal.json');
+    console.log(`\n=== Running eval: ${name} ===`);
+    const started = Date.now();
+
+    if (fs.existsSync(goalJsonPath)) {
+      // Run in-process so the same warm browser session is reused across all goals
+      process.env.EVAL_NAME = name;
+      process.env.EVAL_DIR = dir;
+      process.env.EVAL_RESULTS_DIR = outDir;
+      try {
+        await runRealEstateGoal(dir, { keepAlive: true });
+        summary.push({
+          name,
+          runner: 'in-process(run-realestate-goal)',
+          ok: true,
+          exitCode: 0,
+          durationMs: Date.now() - started,
+          resultsDir: outDir,
+        });
+      } catch (err) {
+        allOk = false;
+        console.error(`[${name}] error:`, err);
+        summary.push({
+          name,
+          runner: 'in-process(run-realestate-goal)',
+          ok: false,
+          exitCode: 1,
+          durationMs: Date.now() - started,
+          resultsDir: outDir,
+        });
+      }
+      continue;
+    }
+
+    const entry = ENTRYPOINTS.find((e) => fs.existsSync(path.join(dir, e.file)));
+    if (!entry) {
+      console.error(`[${name}] No run.mjs / run.js / run.py / run.sh found in ${dir}`);
+      summary.push({ name, ok: false, error: 'missing entrypoint' });
+      allOk = false;
+      continue;
+    }
+
+    const proc = spawnSync(entry.cmd, [path.join(dir, entry.file)], {
+      cwd: dir,
+      stdio: 'inherit',
+      env: {
+        ...process.env,
+        EVAL_NAME: name,
+        EVAL_DIR: dir,
+        EVAL_RESULTS_DIR: outDir,
+      },
+    });
+
+    const ok = proc.status === 0;
+    if (!ok) allOk = false;
+    summary.push({
+      name,
+      runner: entry.file,
+      ok,
+      exitCode: proc.status ?? 1,
+      durationMs: Date.now() - started,
+      resultsDir: outDir,
+    });
   }
-
-  console.log(`\n=== Running eval: ${name} (${entry.file}) ===`);
-  const started = Date.now();
-  const proc = spawnSync(entry.cmd, [path.join(dir, entry.file)], {
-    cwd: dir,
-    stdio: 'inherit',
-    env: {
-      ...process.env,
-      EVAL_NAME: name,
-      EVAL_DIR: dir,
-      EVAL_RESULTS_DIR: outDir,
-    },
-  });
-
-  const ok = proc.status === 0;
-  if (!ok) allOk = false;
-  summary.push({
-    name,
-    runner: entry.file,
-    ok,
-    exitCode: proc.status ?? 1,
-    durationMs: Date.now() - started,
-    resultsDir: outDir,
-  });
+} finally {
+  await closeAllSessions();
 }
 
 const reportPath = path.join(RESULTS_ROOT, 'summary.json');

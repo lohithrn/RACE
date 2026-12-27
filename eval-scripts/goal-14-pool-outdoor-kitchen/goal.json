@@ -10,8 +10,8 @@
     ]
   },
   "urls": {
-    "realtor": "https://www.realtor.com/realestateandhomes-search/Tampa_FL/beds-4/features-swimming-pool",
-    "zillow": "https://www.zillow.com/tampa-fl/pool-homes/",
-    "redfin": "https://www.redfin.com/city/18142/FL/Tampa/filter/property-type=house,min-beds=4,has-pool"
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
   }
 }

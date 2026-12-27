@@ -12,8 +12,8 @@
     ]
   },
   "urls": {
-    "realtor": "https://www.realtor.com/realestateandhomes-search/Lexington_KY/beds-3/lot-sqft-435600",
-    "zillow": "https://www.zillow.com/lexington-ky/3-_beds/",
-    "redfin": "https://www.redfin.com/city/9908/KY/Lexington/filter/min-beds=3,min-lot-size=10-acre"
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
   }
 }

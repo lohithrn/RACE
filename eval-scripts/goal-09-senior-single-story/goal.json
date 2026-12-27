@@ -11,8 +11,8 @@
     ]
   },
   "urls": {
-    "realtor": "https://www.realtor.com/realestateandhomes-search/Scottsdale_AZ/beds-2/features-single-story",
-    "zillow": "https://www.zillow.com/scottsdale-az/single-story-homes/",
-    "redfin": "https://www.redfin.com/city/16660/AZ/Scottsdale/filter/min-beds=2,max-stories=1"
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
   }
 }

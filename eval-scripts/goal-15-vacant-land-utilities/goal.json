@@ -11,8 +11,8 @@
     ]
   },
   "urls": {
-    "realtor": "https://www.realtor.com/realestateandhomes-search/Bend_OR/type-land/lot-sqft-87120",
-    "zillow": "https://www.zillow.com/bend-or/land/",
-    "redfin": "https://www.redfin.com/city/1535/OR/Bend/filter/property-type=land,min-lot-size=2-acre"
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
   }
 }

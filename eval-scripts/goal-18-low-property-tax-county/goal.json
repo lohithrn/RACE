@@ -11,8 +11,8 @@
     ]
   },
   "urls": {
-    "realtor": "https://www.realtor.com/realestateandhomes-search/Chattanooga_TN/beds-3/price-na-450000",
-    "zillow": "https://www.zillow.com/chattanooga-tn/3-_beds/",
-    "redfin": "https://www.redfin.com/city/3641/TN/Chattanooga/filter/min-beds=3,max-price=450k"
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
   }
 }

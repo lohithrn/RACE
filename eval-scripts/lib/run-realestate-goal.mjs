@@ -29,7 +29,7 @@ function loadPlaywright() {
       // try next
     }
   }
-  throw new Error('Playwright module not found (install playwright-core or run inside RACE container)');
+  throw new Error('Playwright/Patchright module not found');
 }
 
 const BOT_PATTERNS = [
@@ -63,44 +63,83 @@ function checkUnableReason(httpStatus, title, bodyText, listingsCount = 0) {
   return null;
 }
 
-function evaluateConstraints(listings, bodyText, constraints = {}) {
+function parseZillowQueryState(currentUrl) {
+  try {
+    const u = new URL(currentUrl);
+    const raw = u.searchParams.get('searchQueryState');
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function evaluateConstraints(listings, bodyText, constraints = {}, currentUrl = '', platform = '') {
   const checks = [];
+  const zState = platform === 'zillow' ? parseZillowQueryState(currentUrl)?.filterState : null;
+
   if (constraints.minBeds) {
-    const ok =
-      listings.some((l) => l.beds !== null && l.beds >= constraints.minBeds) ||
-      new RegExp(`\\b[${constraints.minBeds}-9]\\s*(?:bd|bed|beds|bedroom)`, 'i').test(bodyText);
+    let ok;
+    if (zState?.beds?.min !== undefined) {
+      ok = Number(zState.beds.min) >= constraints.minBeds;
+    } else {
+      ok =
+        listings.some((l) => l.beds !== null && l.beds >= constraints.minBeds) ||
+        new RegExp(`\\b[${constraints.minBeds}-9]\\s*(?:bd|bed|beds|bedroom)`, 'i').test(bodyText);
+    }
     checks.push({ key: 'minBeds', expected: constraints.minBeds, ok });
   }
+
   if (constraints.minAcres) {
-    const ok =
-      listings.some((l) => l.acres !== null && l.acres >= constraints.minAcres) ||
-      /(\d+(?:\.\d+)?)\s*(?:acre|acres|ac)\b/i.test(bodyText);
+    const reqSqft = constraints.minAcres * 43560;
+    let ok;
+    if (zState?.lotSize?.min !== undefined) {
+      ok = Number(zState.lotSize.min) >= reqSqft;
+    } else if (platform === 'zillow' && /at least\s+(\d+(?:\.\d+)?)\s+acres?/i.test(bodyText)) {
+      const m = bodyText.match(/at least\s+(\d+(?:\.\d+)?)\s+acres?/i);
+      ok = m ? Number(m[1]) >= constraints.minAcres : false;
+    } else {
+      ok =
+        listings.some((l) => l.acres !== null && l.acres >= constraints.minAcres) ||
+        new RegExp(`\\b(${constraints.minAcres}|${constraints.minAcres}\\.\\d+|\\d{2,})\\s*(?:acre|acres|or more acres)\\b`, 'i').test(bodyText);
+    }
     checks.push({ key: 'minAcres', expected: constraints.minAcres, ok });
   }
+
   if (constraints.maxPrice) {
-    const ok =
-      listings.some((l) => l.price !== null && l.price <= constraints.maxPrice) ||
-      listings.length > 0;
+    let ok;
+    if (zState?.price?.max !== undefined) {
+      ok = Number(zState.price.max) <= constraints.maxPrice;
+    } else {
+      ok = listings.some((l) => l.price !== null && l.price <= constraints.maxPrice);
+    }
     checks.push({ key: 'maxPrice', expected: constraints.maxPrice, ok });
   }
+
   if (constraints.minPrice) {
-    const ok =
-      listings.some((l) => l.price !== null && l.price >= constraints.minPrice) ||
-      listings.length > 0;
+    let ok;
+    if (zState?.price?.min !== undefined) {
+      ok = Number(zState.price.min) >= constraints.minPrice;
+    } else {
+      ok = listings.some((l) => l.price !== null && l.price >= constraints.minPrice);
+    }
     checks.push({ key: 'minPrice', expected: constraints.minPrice, ok });
   }
+
   if (Array.isArray(constraints.keywords) && constraints.keywords.length > 0) {
     const lower = (bodyText || '').toLowerCase();
     const matched = constraints.keywords.filter((kw) => lower.includes(String(kw).toLowerCase()));
     checks.push({
       key: 'keywords',
       expected: constraints.keywords.join(', '),
-      ok: matched.length > 0 || listings.length > 0,
+      ok: matched.length > 0,
     });
   }
+
   if (checks.length === 0) {
     checks.push({ key: 'hasListings', expected: '>=1', ok: listings.length > 0 });
   }
+
   const passed = checks.filter((c) => c.ok).length;
   return {
     checks,
@@ -126,89 +165,151 @@ function calcRichness(listings) {
   return Math.round((total / sample.length) * 100);
 }
 
-async function extractListingsFromPage(page, platform) {
+async function extractAgentOutput(page, platform) {
   return page.evaluate((plat) => {
     const results = [];
+    let scope = document.body;
+
+    if (plat === 'realtor') {
+      const chatInput = document.querySelector('#chat-input');
+      if (chatInput) {
+        let cur = chatInput;
+        for (let i = 0; i < 6 && cur.parentElement; i++) cur = cur.parentElement;
+        scope = cur;
+      }
+    }
+
     const selectorsByPlatform = {
-      realtor: ['[data-testid="property-card"]', 'li[data-testid*="result-card"]', '.BasePropertyCard_propertyCardWrap__'],
+      realtor: ['[data-testid="card-link"]', '[data-testid*="property-card"]', 'a[href*="/realestateandhomes-detail/"]'],
       zillow: ['article[data-test="property-card"]', 'li[class*="ListItem"] article', '[data-testid="property-card"]'],
       redfin: ['.HomeCardContainer', '[data-rf-test-name="mapHomeCard"]', '.bp-Homecard'],
     };
+
     const sels = selectorsByPlatform[plat] || [];
     let cards = [];
     for (const sel of sels) {
-      const found = Array.from(document.querySelectorAll(sel));
+      const found = Array.from((scope || document).querySelectorAll(sel));
       if (found.length > 0) {
         cards = found;
         break;
       }
     }
-    if (cards.length === 0) {
-      cards = Array.from(document.querySelectorAll('article, [data-testid*="card"], [class*="HomeCard"]')).slice(0, 12);
-    }
+
     for (const card of cards.slice(0, 12)) {
-      const text = (card.innerText || '').replace(/\s+/g, ' ').trim();
+      const container = card.closest('article, li, [class*="card" i], div') || card;
+      const text = (container.innerText || card.innerText || '').replace(/\s+/g, ' ').trim();
       if (!text || text.length < 10) continue;
       const priceMatch = text.match(/\$[\d,]+(?:\.\d+)?/);
       const bedMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:bd|bed|beds|br)\b/i);
       const bathMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:ba|bath|baths)\b/i);
       const acreMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:acre|acres|ac)\b/i);
       const sqftMatch = text.match(/([\d,]+)\s*(?:sq\s*ft|sqft)\b/i);
-      const link = card.querySelector('a[href]');
+      const link = container.querySelector('a[href]') || (card.tagName === 'A' ? card : null);
       results.push({
-        raw: text.slice(0, 220),
+        raw: text.slice(0, 240),
         price: priceMatch ? Number(priceMatch[0].replace(/[$,]/g, '')) : null,
         beds: bedMatch ? Number(bedMatch[1]) : null,
         baths: bathMatch ? Number(bathMatch[1]) : null,
         acres: acreMatch ? Number(acreMatch[1]) : null,
         sqft: sqftMatch ? Number(sqftMatch[1].replace(/,/g, '')) : null,
-        address: text.slice(0, 100),
+        address: text.slice(0, 120),
         url: link ? link.href : null,
       });
     }
+
+    const scopeText = (scope?.innerText || document.body?.innerText || '').slice(0, 10000);
     return {
       title: document.title || '',
-      bodyText: (document.body?.innerText || '').slice(0, 8000),
+      bodyText: scopeText,
+      fullBodyLen: (document.body?.innerText || '').trim().length,
       listings: results,
+      currentUrl: window.location.href,
     };
   }, platform);
 }
 
-async function tryRealAssist(page, promptText) {
-  try {
-    const directInput = page.locator('#chat-input').first();
-    if (await directInput.isVisible({ timeout: 800 }).catch(() => false)) {
-      await directInput.fill(promptText);
-      await directInput.press('Enter');
-      await page.waitForTimeout(3500);
-      return { invoked: true, selector: '#chat-input' };
+async function runRealtorRealAssist(page, promptText) {
+  // Strictly use RealAssist AI window — reset existing conversation with trash icon if already open
+  const chatInput = page.locator('#chat-input').first();
+  if (await chatInput.isVisible({ timeout: 800 }).catch(() => false)) {
+    const nuke = page.locator('[data-testid="chat-nuke-button"]').first();
+    if (await nuke.isVisible({ timeout: 800 }).catch(() => false)) {
+      await nuke.click({ timeout: 2000 }).catch(() => {});
+      await page.waitForTimeout(800);
     }
-    const selectors = [
-      'button:has-text("Real Assist")',
-      '[data-testid*="real-assist"]',
-      '[aria-label*="Real Assist"]',
+  } else {
+    const openSelectors = [
       '[data-testid="realassist-seeds-ask-a-question"]',
-      'button:has-text("Ask")',
-      'a:has-text("Real Assist")',
+      'button:has-text("Ask a question")',
+      'button:has-text("Real Assist")',
+      '[data-testid*="realassist" i]',
     ];
-    for (const sel of selectors) {
-      const btn = page.locator(sel).first();
-      if (await btn.isVisible({ timeout: 1000 }).catch(() => false)) {
-        await btn.click({ timeout: 2000 }).catch(() => {});
-        const input = page.locator('#chat-input, textarea, input[placeholder*="Ask"], input[placeholder*="assist"]').first();
-        if (await input.isVisible({ timeout: 2500 }).catch(() => false)) {
-          await input.fill(promptText);
-          await input.press('Enter');
-          await page.waitForTimeout(3500);
-          return { invoked: true, selector: sel };
-        }
-        return { invoked: true, selector: sel, note: 'button_clicked_no_input' };
+    for (const sel of openSelectors) {
+      const el = page.locator(sel).first();
+      if (await el.isVisible({ timeout: 2500 }).catch(() => false)) {
+        await el.scrollIntoViewIfNeeded().catch(() => {});
+        await el.click({ timeout: 3000 }).catch(() => {});
+        break;
       }
     }
-    return { invoked: false, reason: 'widget_not_visible_or_auth_required' };
-  } catch (err) {
-    return { invoked: false, reason: String(err.message || err) };
   }
+
+  // RealAssist widget takes ~3-8s to initialize after click
+  const ready = await chatInput.waitFor({ state: 'visible', timeout: 14000 }).then(() => true).catch(() => false);
+  if (!ready) {
+    return { invoked: false, reason: 'realassist_window_did_not_open' };
+  }
+
+  await chatInput.fill(promptText);
+  await chatInput.press('Enter');
+
+  // Wait for RealAssist to finish streaming response + Highlights cards
+  await page.waitForTimeout(3000);
+  const stopBtn = page.locator('button:has-text("Stop")').first();
+  for (let i = 0; i < 24; i++) {
+    const stopping = await stopBtn.isVisible({ timeout: 400 }).catch(() => false);
+    if (!stopping) break;
+    await page.waitForTimeout(750);
+  }
+  await page.waitForTimeout(1500);
+  return { invoked: true, selector: '#chat-input' };
+}
+
+async function runZillowAgent(page, promptText) {
+  const inp = page.locator('input[placeholder*="address, neighborhood" i], input[type="text"]:visible').first();
+  const visible = await inp.isVisible({ timeout: 5000 }).catch(() => false);
+  if (!visible) {
+    return { invoked: false, reason: 'zillow_search_input_not_visible' };
+  }
+  await inp.fill(promptText);
+  await inp.press('Enter');
+  await page.waitForTimeout(5500);
+  return { invoked: true, selector: 'homepage_semantic_search' };
+}
+
+async function runRedfinAgent(page, promptText) {
+  // Dismiss cookie consent if blocking hero search
+  await page.locator('#onetrust-accept-btn-handler').first().click({ timeout: 1500 }).catch(() => {});
+  const inp = page.locator('input#search-box-input[placeholder*="School" i]').first();
+  const visible = await inp.isVisible({ timeout: 4000 }).catch(() => false);
+  if (visible) {
+    await inp.click({ timeout: 2000 }).catch(() => {});
+    await inp.fill(promptText);
+    await inp.press('Enter');
+    await page.waitForTimeout(5000);
+  }
+  const askBtn = page.locator('[data-testid="companion-entry-toggle"], button:has-text("Ask")').first();
+  if (await askBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+    await askBtn.click({ timeout: 3000 }).catch(() => {});
+    const compInput = page.locator('[data-testid="companion-input"]').first();
+    if (await compInput.isVisible({ timeout: 5000 }).catch(() => false)) {
+      await compInput.fill(promptText);
+      await compInput.press('Enter');
+      await page.waitForTimeout(6000);
+      return { invoked: true, selector: '[data-testid="companion-input"]' };
+    }
+  }
+  return { invoked: false, reason: 'redfin_ask_ai_not_available_or_navigated' };
 }
 
 function derivePlatformOutcome(passCount, failCount, unableCount) {
@@ -223,6 +324,63 @@ function getProfileDir(platKey) {
   const dir = path.join(base, platKey);
   fs.mkdirSync(dir, { recursive: true });
   return dir;
+}
+
+// Persistent session pool: 1 live browser/page per platform reused across goals & trials!
+const SESSION_POOL = new Map();
+
+async function acquireSession(chromium, platKey, cdpUrl, execPath, headless) {
+  const existing = SESSION_POOL.get(platKey);
+  if (existing && existing.page && !existing.page.isClosed()) {
+    return existing;
+  }
+
+  const profileDir = getProfileDir(platKey);
+  let cdpBrowser = null;
+  let context;
+  let page;
+
+  try {
+    cdpBrowser = await chromium.connectOverCDP(cdpUrl, { timeout: 2000 });
+    context = cdpBrowser.contexts()[0] || (await cdpBrowser.newContext({ viewport: { width: 1366, height: 820 }, permissions: [] }));
+    page = await context.newPage();
+  } catch {
+    cdpBrowser = null;
+    context = await chromium.launchPersistentContext(profileDir, {
+      executablePath: execPath,
+      headless,
+      permissions: [],
+      viewport: { width: 1366, height: 820 },
+      args: ['--no-sandbox', '--disable-dev-shm-usage'],
+    });
+    page = context.pages()[0] || (await context.newPage());
+  }
+
+  const session = { cdpBrowser, context, page };
+  SESSION_POOL.set(platKey, session);
+  return session;
+}
+
+async function resetSession(platKey) {
+  const s = SESSION_POOL.get(platKey);
+  SESSION_POOL.delete(platKey);
+  if (!s) return;
+  try {
+    if (s.cdpBrowser) {
+      if (s.page && !s.page.isClosed()) await s.page.close().catch(() => {});
+      await s.cdpBrowser.close().catch(() => {});
+    } else if (s.context) {
+      await s.context.close().catch(() => {});
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export async function closeAllSessions() {
+  for (const key of Array.from(SESSION_POOL.keys())) {
+    await resetSession(key);
+  }
 }
 
 async function waitForHumanUnblock(page, plat, unableReason, resultsRoot, humanWaitSec) {
@@ -252,16 +410,16 @@ async function waitForHumanUnblock(page, plat, unableReason, resultsRoot, humanW
   try {
     while (Date.now() < deadline) {
       await page.waitForTimeout(2000);
-      const extracted = await extractListingsFromPage(page, plat.key).catch(() => null);
+      const extracted = await extractAgentOutput(page, plat.key).catch(() => null);
       if (!extracted) continue;
       const stillBlocked = checkUnableReason(200, extracted.title, extracted.bodyText, extracted.listings.length);
-      if (!stillBlocked && (extracted.listings.length > 0 || extracted.bodyText.trim().length >= 250)) {
+      if (!stillBlocked && (extracted.listings.length > 0 || extracted.fullBodyLen >= 250)) {
         console.log(`[HUMAN_WAIT] ${plat.label} unblocked by human after ${Math.round((Date.now() - waitStarted) / 1000)}s!`);
-        return { unblocked: true, humanAssisted: true, humanWaitMs: Date.now() - waitStarted, extracted };
+        return { unblocked: true, humanAssisted: true, humanWaitMs: Date.now() - waitStarted };
       }
     }
     console.log(`[HUMAN_WAIT] ${plat.label} timed out after ${humanWaitSec}s — marking UNABLE.`);
-    return { unblocked: false, humanAssisted: false, humanWaitMs: Date.now() - waitStarted, extracted: null };
+    return { unblocked: false, humanAssisted: false, humanWaitMs: Date.now() - waitStarted };
   } finally {
     try {
       if (fs.existsSync(markerPath)) fs.unlinkSync(markerPath);
@@ -271,8 +429,8 @@ async function waitForHumanUnblock(page, plat, unableReason, resultsRoot, humanW
   }
 }
 
-export async function runRealEstateGoal(callerUrl) {
-  const goalDir = path.dirname(new URL(callerUrl).pathname);
+export async function runRealEstateGoal(callerUrl, { keepAlive = false } = {}) {
+  const goalDir = callerUrl.startsWith('file://') ? path.dirname(new URL(callerUrl).pathname) : callerUrl;
   const goalSpec = JSON.parse(fs.readFileSync(path.join(goalDir, 'goal.json'), 'utf8'));
   const resultsDir = process.env.EVAL_RESULTS_DIR || path.join(goalDir, 'results');
   fs.mkdirSync(resultsDir, { recursive: true });
@@ -307,9 +465,9 @@ export async function runRealEstateGoal(callerUrl) {
   const execPath = chromeCandidates.find((p) => fs.existsSync(p));
 
   const platforms = [
-    { key: 'realtor', label: 'Realtor.com (Real Assist)', url: goalSpec.urls.realtor },
-    { key: 'zillow', label: 'Zillow', url: goalSpec.urls.zillow },
-    { key: 'redfin', label: 'Redfin', url: goalSpec.urls.redfin },
+    { key: 'realtor', label: 'Realtor.com (Real Assist)', url: 'https://www.realtor.com/' },
+    { key: 'zillow', label: 'Zillow', url: 'https://www.zillow.com/' },
+    { key: 'redfin', label: 'Redfin', url: 'https://www.redfin.com/' },
   ];
 
   const platformSummaries = {};
@@ -317,59 +475,56 @@ export async function runRealEstateGoal(callerUrl) {
   for (const plat of platforms) {
     const trialRuns = [];
     let humanWaitTimedOutForPlatform = false;
-    const profileDir = getProfileDir(plat.key);
 
     for (let t = 1; t <= trials; t++) {
-      let context;
-      let cdpBrowser;
-      let page;
       const started = Date.now();
       let ttfrMs = null;
       let shotFile = `${plat.key}-trial-${t}.png`;
       let humanAssisted = false;
       let humanWaitMs = 0;
+
       try {
-        try {
-          cdpBrowser = await chromium.connectOverCDP(cdpUrl, { timeout: 2000 });
-          context = cdpBrowser.contexts()[0] || (await cdpBrowser.newContext({ viewport: { width: 1366, height: 820 } }));
-          page = await context.newPage();
-        } catch {
-          cdpBrowser = null;
-          context = await chromium.launchPersistentContext(profileDir, {
-            executablePath: execPath,
-            headless,
-            viewport: { width: 1366, height: 820 },
-            args: ['--no-sandbox', '--disable-dev-shm-usage'],
-          });
-          page = context.pages()[0] || (await context.newPage());
+        const session = await acquireSession(chromium, plat.key, cdpUrl, execPath, headless);
+        const page = session.page;
+
+        // Reuse the open session: for Realtor, stay on homepage & reset RealAssist via trash icon if already there
+        const alreadyOnHome = page.url().startsWith(plat.url) && plat.key === 'realtor';
+        let httpStatus = 200;
+        if (!alreadyOnHome) {
+          const resp = await page.goto(plat.url, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => null);
+          httpStatus = resp ? resp.status() : null;
+          await page.waitForTimeout(2500);
         }
 
-        const resp = await page.goto(plat.url, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => null);
-        const httpStatus = resp ? resp.status() : null;
-        await page.waitForTimeout(3500);
-        ttfrMs = Date.now() - started;
-
-        let realAssist = null;
-        if (plat.key === 'realtor') {
-          realAssist = await tryRealAssist(page, promptUsed);
-        }
-
-        let extracted = await extractListingsFromPage(page, plat.key);
-        let unableReason = checkUnableReason(httpStatus, extracted.title, extracted.bodyText, extracted.listings.length);
+        let initial = await extractAgentOutput(page, plat.key);
+        let unableReason = checkUnableReason(httpStatus, initial.title, initial.bodyText, initial.fullBodyLen > 400 ? 1 : 0);
 
         if (unableReason && waitForHuman && !humanWaitTimedOutForPlatform) {
           const waitRes = await waitForHumanUnblock(page, plat, unableReason, resultsRoot, humanWaitSec);
           humanWaitMs = waitRes.humanWaitMs;
-          if (waitRes.unblocked && waitRes.extracted) {
+          if (waitRes.unblocked) {
             humanAssisted = true;
-            extracted = waitRes.extracted;
             unableReason = null;
-            if (plat.key === 'realtor') {
-              realAssist = await tryRealAssist(page, promptUsed);
-            }
           } else {
             humanWaitTimedOutForPlatform = true;
           }
+        }
+
+        let agentRun = null;
+        if (!unableReason) {
+          if (plat.key === 'realtor') {
+            agentRun = await runRealtorRealAssist(page, promptUsed);
+          } else if (plat.key === 'zillow') {
+            agentRun = await runZillowAgent(page, promptUsed);
+          } else if (plat.key === 'redfin') {
+            agentRun = await runRedfinAgent(page, promptUsed);
+          }
+        }
+        ttfrMs = Date.now() - started;
+
+        const extracted = await extractAgentOutput(page, plat.key).catch(() => initial);
+        if (!unableReason) {
+          unableReason = checkUnableReason(httpStatus, extracted.title, extracted.bodyText, extracted.listings.length);
         }
 
         await page.screenshot({ path: path.join(resultsDir, shotFile), fullPage: false }).catch(() => {
@@ -377,13 +532,23 @@ export async function runRealEstateGoal(callerUrl) {
         });
 
         const latencyMs = Date.now() - started;
-        const constraintEval = evaluateConstraints(extracted.listings, extracted.bodyText, goalSpec.constraints);
+        const constraintEval = evaluateConstraints(
+          extracted.listings,
+          extracted.bodyText,
+          goalSpec.constraints,
+          extracted.currentUrl,
+          plat.key
+        );
         const richnessPct = calcRichness(extracted.listings);
 
         let status;
         if (unableReason) {
           status = 'UNABLE';
-        } else if (extracted.listings.length > 0 && constraintEval.accuracyPct >= 60) {
+          // Only spin a fresh session if the current session failed/blocked
+          await resetSession(plat.key);
+        } else if (agentRun && !agentRun.invoked) {
+          status = 'FAIL';
+        } else if (extracted.listings.length > 0 && constraintEval.accuracyPct >= 75) {
           status = 'PASS';
         } else {
           status = 'FAIL';
@@ -398,18 +563,20 @@ export async function runRealEstateGoal(callerUrl) {
           humanWaitMs,
           httpStatus,
           unableReason,
+          agentRun,
+          landedUrl: extracted.currentUrl,
           ttfrMs,
           latencyMs,
           listingsCount: extracted.listings.length,
           constraintAccuracyPct: constraintEval.accuracyPct,
           constraintChecks: constraintEval.checks,
           dataRichnessPct: richnessPct,
-          realAssist,
           screenshot: shotFile,
           sampleListings: extracted.listings.slice(0, 3),
           pageTitle: extracted.title,
         });
       } catch (err) {
+        await resetSession(plat.key);
         const latencyMs = Date.now() - started;
         trialRuns.push({
           trial: t,
@@ -430,13 +597,6 @@ export async function runRealEstateGoal(callerUrl) {
           sampleListings: [],
           pageTitle: '',
         });
-      } finally {
-        if (cdpBrowser) {
-          if (page) await page.close().catch(() => {});
-          await cdpBrowser.close().catch(() => {});
-        } else if (context) {
-          await context.close().catch(() => {});
-        }
       }
     }
 
@@ -446,13 +606,14 @@ export async function runRealEstateGoal(callerUrl) {
     const outcome = derivePlatformOutcome(passCount, failCount, unableCount);
 
     const passAt1 = passCount / trials;
+    const passAt2 = Number(Math.pow(passAt1, 2).toFixed(4));
     const passCubed = Number(Math.pow(passAt1, 3).toFixed(4));
     const avgConstraint = Math.round(trialRuns.reduce((s, r) => s + r.constraintAccuracyPct, 0) / trials);
     const avgRichness = Math.round(trialRuns.reduce((s, r) => s + r.dataRichnessPct, 0) / trials);
     const avgTtfrMs = Math.round(trialRuns.reduce((s, r) => s + (r.ttfrMs || r.latencyMs), 0) / trials);
     const avgLatencyMs = Math.round(trialRuns.reduce((s, r) => s + r.latencyMs, 0) / trials);
     const unblockedRatePct = Math.round(((trials - unableCount) / trials) * 100);
-    const speedScore = Math.max(0, Math.min(100, Math.round(100 - (avgLatencyMs / 25000) * 100)));
+    const speedScore = Math.max(0, Math.min(100, Math.round(100 - (avgLatencyMs / 35000) * 100)));
 
     const compositeScore = Math.round(
       passCubed * 100 * 0.30 +
@@ -472,6 +633,7 @@ export async function runRealEstateGoal(callerUrl) {
       failCount,
       unableCount,
       passAt1Pct: Math.round(passAt1 * 100),
+      passAt2Pct: Math.round(passAt2 * 100),
       passCubed,
       passCubedPct: Math.round(passCubed * 100),
       constraintAccuracyPct: avgConstraint,
@@ -483,6 +645,10 @@ export async function runRealEstateGoal(callerUrl) {
       compositeScore,
       runs: trialRuns,
     };
+  }
+
+  if (!keepAlive) {
+    await closeAllSessions();
   }
 
   const ranked = Object.values(platformSummaries).sort((a, b) => b.compositeScore - a.compositeScore);

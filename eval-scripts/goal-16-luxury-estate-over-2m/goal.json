@@ -11,8 +11,8 @@
     ]
   },
   "urls": {
-    "realtor": "https://www.realtor.com/realestateandhomes-search/Naples_FL/beds-5/price-2000000-na",
-    "zillow": "https://www.zillow.com/naples-fl/luxury-homes/",
-    "redfin": "https://www.redfin.com/city/12789/FL/Naples/filter/min-beds=5,min-price=2M"
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
   }
 }

@@ -10,8 +10,8 @@
     ]
   },
   "urls": {
-    "realtor": "https://www.realtor.com/realestateandhomes-search/Naperville_IL/beds-3",
-    "zillow": "https://www.zillow.com/naperville-il/3-_beds/",
-    "redfin": "https://www.redfin.com/city/12767/IL/Naperville/filter/min-beds=3"
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
   }
 }

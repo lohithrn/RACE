@@ -11,8 +11,8 @@
     ]
   },
   "urls": {
-    "realtor": "https://www.realtor.com/realestateandhomes-search/Columbus_OH/type-multi-family-home/price-na-600000",
-    "zillow": "https://www.zillow.com/columbus-oh/duplex/?searchQueryState=%7B%22filterState%22%3A%7B%22price%22%3A%7B%22max%22%3A600000%7D%7D%7D",
-    "redfin": "https://www.redfin.com/city/4664/OH/Columbus/filter/property-type=multifamily,max-price=600k"
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
   }
 }

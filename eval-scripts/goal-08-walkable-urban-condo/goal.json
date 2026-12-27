@@ -10,8 +10,8 @@
     ]
   },
   "urls": {
-    "realtor": "https://www.realtor.com/realestateandhomes-search/Seattle_WA/beds-2/type-condo",
-    "zillow": "https://www.zillow.com/seattle-wa/condos/2-_beds/",
-    "redfin": "https://www.redfin.com/city/16163/WA/Seattle/filter/property-type=condo,min-beds=2"
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
   }
 }

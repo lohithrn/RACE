@@ -10,8 +10,8 @@
     ]
   },
   "urls": {
-    "realtor": "https://www.realtor.com/realestateandhomes-search/Cleveland_OH/price-na-250000/keyword-fixer",
-    "zillow": "https://www.zillow.com/cleveland-oh/",
-    "redfin": "https://www.redfin.com/city/4145/OH/Cleveland/filter/property-type=house,max-price=250k"
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
   }
 }

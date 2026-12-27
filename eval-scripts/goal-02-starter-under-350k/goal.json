@@ -11,8 +11,8 @@
     ]
   },
   "urls": {
-    "realtor": "https://www.realtor.com/realestateandhomes-search/San-Antonio_TX/beds-2/price-na-350000/type-single-family-home",
-    "zillow": "https://www.zillow.com/san-antonio-tx/2-_beds/?searchQueryState=%7B%22filterState%22%3A%7B%22beds%22%3A%7B%22min%22%3A2%7D%2C%22price%22%3A%7B%22max%22%3A350000%7D%7D%7D",
-    "redfin": "https://www.redfin.com/city/16657/TX/San-Antonio/filter/property-type=house,min-beds=2,max-price=350k"
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
   }
 }

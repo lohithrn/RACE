@@ -10,8 +10,8 @@
     ]
   },
   "urls": {
-    "realtor": "https://www.realtor.com/realestateandhomes-search/Raleigh_NC/beds-4/show-new-construction/hoa-0",
-    "zillow": "https://www.zillow.com/raleigh-nc/new-homes/?searchQueryState=%7B%22filterState%22%3A%7B%22beds%22%3A%7B%22min%22%3A4%7D%2C%22hoa%22%3A%7B%22max%22%3A0%7D%7D%7D",
-    "redfin": "https://www.redfin.com/city/35711/NC/Raleigh/filter/min-beds=4,max-hoa=0,status=active"
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
   }
 }

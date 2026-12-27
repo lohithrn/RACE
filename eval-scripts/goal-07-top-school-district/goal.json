@@ -10,8 +10,8 @@
     ]
   },
   "urls": {
-    "realtor": "https://www.realtor.com/realestateandhomes-search/Plano_TX/beds-4/type-single-family-home",
-    "zillow": "https://www.zillow.com/plano-tx/4-_beds/",
-    "redfin": "https://www.redfin.com/city/30828/TX/Plano/filter/property-type=house,min-beds=4"
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
   }
 }

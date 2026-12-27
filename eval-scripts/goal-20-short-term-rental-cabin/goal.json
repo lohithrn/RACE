@@ -10,8 +10,8 @@
     ]
   },
   "urls": {
-    "realtor": "https://www.realtor.com/realestateandhomes-search/Gatlinburg_TN/beds-3",
-    "zillow": "https://www.zillow.com/gatlinburg-tn/3-_beds/",
-    "redfin": "https://www.redfin.com/city/7141/TN/Gatlinburg/filter/min-beds=3"
+    "realtor": "https://www.realtor.com/",
+    "zillow": "https://www.zillow.com/",
+    "redfin": "https://www.redfin.com/"
   }
 }
