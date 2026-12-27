@@ -125,11 +125,60 @@ su - dev -c "
     hermes config set platforms.api_server.host 0.0.0.0 >/dev/null 2>&1 || true
     hermes config set platforms.api_server.port 8642 >/dev/null 2>&1 || true
   fi
+  hermes mcp add chrome-devtools -- chrome-devtools-mcp --browser-url=http://127.0.0.1:9222 >/dev/null 2>&1 || true
+  hermes mcp add playwright -- playwright-mcp --cdp-endpoint=http://127.0.0.1:9222 >/dev/null 2>&1 || true
   if [ ! -d /home/dev/.hermes/hermes-agent/apps/desktop/release ]; then
     hermes desktop --build-only >/dev/null 2>&1 || true
   fi
   xdg-settings set default-web-browser google-chrome.desktop >/dev/null 2>&1 || true
 "
+
+# Pre-wire Chrome DevTools & Playwright MCPs for Codex/ChatGPT and Claude
+python3 - << 'PYEOF'
+import json, os
+
+mcp_entries = {
+    "chrome-devtools": {
+        "command": "chrome-devtools-mcp",
+        "args": ["--browser-url=http://127.0.0.1:9222"],
+    },
+    "playwright": {
+        "command": "playwright-mcp",
+        "args": ["--cdp-endpoint=http://127.0.0.1:9222"],
+    },
+}
+
+for cfg_path in [
+    "/home/dev/.config/Claude/claude_desktop_config.json",
+    "/home/dev/.claude/.claude.json",
+]:
+    os.makedirs(os.path.dirname(cfg_path), exist_ok=True)
+    data = {}
+    if os.path.exists(cfg_path):
+        try:
+            with open(cfg_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except Exception:
+            data = {}
+    servers = data.setdefault("mcpServers", {})
+    for k, v in mcp_entries.items():
+        servers.setdefault(k, v)
+    with open(cfg_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+
+codex_cfg = "/home/dev/.codex/config.toml"
+os.makedirs(os.path.dirname(codex_cfg), exist_ok=True)
+existing = open(codex_cfg, "r", encoding="utf-8").read() if os.path.exists(codex_cfg) else ""
+additions = []
+if "[mcp_servers.chrome-devtools]" not in existing:
+    additions.append('\n[mcp_servers.chrome-devtools]\ncommand = "chrome-devtools-mcp"\nargs = ["--browser-url=http://127.0.0.1:9222"]\n')
+if "[mcp_servers.playwright]" not in existing:
+    additions.append('\n[mcp_servers.playwright]\ncommand = "playwright-mcp"\nargs = ["--cdp-endpoint=http://127.0.0.1:9222"]\n')
+if additions:
+    with open(codex_cfg, "a", encoding="utf-8") as f:
+        f.writelines(additions)
+PYEOF
+chown -R dev:dev /home/dev/.config/Claude /home/dev/.claude /home/dev/.codex 2>/dev/null || true
 printf '%s\n' "$HERMES_WEBAPP_PASS" | su - dev -c "export PATH=\"/home/dev/.local/bin:\$PATH\"; hermes webapp password --username '${WEBAPP_USER}' --password-stdin >/dev/null 2>&1 || true"
 
 echo "=========================================="

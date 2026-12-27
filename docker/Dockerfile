@@ -72,7 +72,7 @@ RUN set -eux; \
       curl -fsSL -o /tmp/chatgpt.deb https://persistent.oaistatic.com/codex-app-prod/linux/deb/latest/chatgpt_amd64.deb; \
       apt-get update && apt-get install -y --no-install-recommends /tmp/google-chrome.deb /tmp/grok-bot.deb /tmp/chatgpt.deb; \
       rm -f /tmp/google-chrome.deb /tmp/grok-bot.deb /tmp/chatgpt.deb; \
-      printf '#!/bin/sh\nexec /opt/google/chrome/google-chrome --no-sandbox --disable-dev-shm-usage "$@"\n' > /usr/local/bin/google-chrome; \
+      printf '#!/bin/sh\nexec /opt/google/chrome/google-chrome --no-sandbox --disable-dev-shm-usage --remote-debugging-port=9222 --remote-debugging-address=127.0.0.1 "$@"\n' > /usr/local/bin/google-chrome; \
     elif [ "$TARGETARCH" = "arm64" ]; then \
       curl -fsSL -o /tmp/grok-bot.deb https://api2.cursor.sh/updates/download/stable/linux-arm64/grok-bot-922bf0a2bf7ebaa3; \
       curl -fsSL -o /tmp/chatgpt.deb https://persistent.oaistatic.com/codex-app-prod/linux/deb/latest/chatgpt_arm64.deb; \
@@ -82,7 +82,7 @@ RUN set -eux; \
       chmod -R a+rX /opt/pw-browsers; \
       CHROME_BIN="$(find /opt/pw-browsers -maxdepth 4 -type f -name 'chrome' ! -path '*headless*' | head -n1)"; \
       test -n "$CHROME_BIN"; \
-      printf '#!/bin/sh\nexec "%s" --no-sandbox --disable-dev-shm-usage "$@"\n' "$CHROME_BIN" > /usr/local/bin/google-chrome; \
+      printf '#!/bin/sh\nexec "%s" --no-sandbox --disable-dev-shm-usage --remote-debugging-port=9222 --remote-debugging-address=127.0.0.1 "$@"\n' "$CHROME_BIN" > /usr/local/bin/google-chrome; \
       printf '[Desktop Entry]\nVersion=1.0\nName=Google Chrome (Chromium)\nExec=/usr/local/bin/google-chrome %%U\nTerminal=false\nIcon=web-browser\nType=Application\nCategories=Network;WebBrowser;\nMimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;\n' > /usr/share/applications/google-chrome.desktop; \
     else \
       echo "Unsupported TARGETARCH: $TARGETARCH" >&2; exit 1; \
@@ -134,7 +134,7 @@ RUN set -eux; \
       chmod +x /usr/local/bin/antigravity-app; \
     fi
 
-# Muse Linux Desktop App (nordicnode/muse-linux) + rclone/FUSE + PulseAudio + Playwright CLI
+# Muse Linux Desktop App + rclone/FUSE + PulseAudio + Playwright & Browser Control MCPs + Chrome Policies
 RUN set -eux; \
     curl -fsSL -o /tmp/muse-linux.deb "https://github.com/nordicnode/muse-linux/releases/download/v1.4.1/muse-linux_1.4.1_${TARGETARCH}.deb"; \
     apt-get update && apt-get install -y --no-install-recommends /tmp/muse-linux.deb fuse3 rclone pulseaudio pulseaudio-utils; \
@@ -142,11 +142,14 @@ RUN set -eux; \
     printf '#!/bin/sh\nexec /opt/Muse/muse-linux --no-sandbox "$@"\n' > /usr/local/bin/muse-linux; \
     chmod +x /usr/local/bin/muse-linux; \
     echo "user_allow_other" >> /etc/fuse.conf; \
-    npm install -g playwright && npm cache clean --force; \
+    npm install -g playwright @playwright/mcp chrome-devtools-mcp && npm cache clean --force; \
     if [ "$TARGETARCH" = "amd64" ]; then \
       PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx -y playwright install chromium; \
       chmod -R a+rX /opt/pw-browsers; \
-    fi
+    fi; \
+    mkdir -p /etc/opt/chrome/policies/managed /etc/chromium/policies/managed; \
+    printf '{\n  "DeveloperToolsAvailability": 1,\n  "ExtensionInstallForcelist": [\n    "jnakhhjmpmoohbjgfccbccfoifnmbdjd;https://clients2.google.com/service/update2/crx",\n    "hehggadaopoacecdllhhajmbjkdcmajg;https://clients2.google.com/service/update2/crx",\n    "fcoeoabgfenejglbffodgkkbkcdhcgfn;https://clients2.google.com/service/update2/crx"\n  ]\n}\n' > /etc/opt/chrome/policies/managed/race_extensions.json; \
+    cp /etc/opt/chrome/policies/managed/race_extensions.json /etc/chromium/policies/managed/race_extensions.json
 
 # Create non-root user dev
 RUN useradd -m -s /bin/bash -G sudo dev \

@@ -105,38 +105,51 @@ chmod +x run-evals.sh
 ./run-evals.sh evals                # runs against the 'evals' instance
 ```
 
-Invoke evals via **Postman** (`POST http://127.0.0.1:8700/run`):
+Invoke async eval/agent jobs via **Postman** (`:8700`):
 
-- **Method:** `POST`
-- **URL:** `http://127.0.0.1:8700/run` *(or your instance's `EVAL_API_PORT`)*
-- **Headers:**
-  - `Authorization: Bearer <API_SERVER_KEY>`
-  - `Content-Type: application/json`
-- **Body (raw JSON) — run all eval folders:**
+### Step 1 — Trigger Job (`POST http://127.0.0.1:8700/jobs`)
+- **Headers:** `Authorization: Bearer <API_SERVER_KEY>`, `Content-Type: application/json`
+- **Body (raw JSON) — all eval folders + goal + prompt:**
 
 ```json
 {
   "eval_tests": "*",
-  "prompt": "Verify the login screen loads and save screenshots"
+  "goal": "Verify desktop apps and login screens load cleanly",
+  "prompt": "Capture screenshots and check all services",
+  "run_hermes": false,
+  "params": {
+    "target_url": "https://example.com"
+  }
 }
 ```
 
-- **Body (raw JSON) — run specific eval folders:**
+- **Or run specific eval folders:**
 
 ```json
 {
   "eval_tests": "verify-desktop, verify-desktop2",
-  "prompt": "Check both desktop login and secondary flow"
+  "goal": "Check primary and secondary flows",
+  "prompt": "Verify both desktop checks"
 }
 ```
 
-`EVAL_PROMPT` is passed into each script (`process.env.EVAL_PROMPT` / `os.environ["EVAL_PROMPT"]`). Add `"run_hermes": true` (or omit `eval_tests`) to also forward `prompt` to Hermes Prompt API (`:8642/v1/runs`).
+Returns `202 Accepted` immediately with `"job_id"`, `"status_url"`, and `"artifacts_url"`.
+
+### Step 2 — Poll Status / Download Zipped Artifacts (`GET http://127.0.0.1:8700/jobs/<job_id>/artifacts`)
+- **While active/running:** Returns `202 Accepted` JSON (`{"status": "running", "active": true, "message": "Job is still active and running"}`).
+- **When complete:** Returns `200 OK` `application/zip` (`<job_id>-artifacts.zip` with `summary.json`, screenshots, logs, and `job.json` — use Postman **Send and Download**).
+- Check JSON status only via `GET http://127.0.0.1:8700/jobs/<job_id>`. *(Synchronous `POST /run` is also kept.)*
 
 ```bash
-curl -X POST http://127.0.0.1:8700/run \
+# 1. Start job
+curl -X POST http://127.0.0.1:8700/jobs \
   -H "Authorization: Bearer $API_SERVER_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"eval_tests": "*", "prompt": "Run all eval checks"}'
+  -d '{"eval_tests": "*", "goal": "Verify desktop", "prompt": "Run all eval checks"}'
+
+# 2. Poll / download zip once complete
+curl -L -OJ -H "Authorization: Bearer $API_SERVER_KEY" \
+  http://127.0.0.1:8700/jobs/<job_id>/artifacts
 ```
 
 Manual-only Azure DevOps pipeline is included at `azure-pipelines.yml` (`trigger: none`, `pr: none`).
