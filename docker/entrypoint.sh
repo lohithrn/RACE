@@ -181,12 +181,54 @@ PYEOF
 chown -R dev:dev /home/dev/.config/Claude /home/dev/.claude /home/dev/.codex 2>/dev/null || true
 printf '%s\n' "$HERMES_WEBAPP_PASS" | su - dev -c "export PATH=\"/home/dev/.local/bin:\$PATH\"; hermes webapp password --username '${WEBAPP_USER}' --password-stdin >/dev/null 2>&1 || true"
 
+# Configure per-instance PWA manifest + service worker for noVNC (one standalone Dock/Phone app per instance)
+INST_LABEL="${INSTANCE_NAME:-default}"
+python3 - "$INST_LABEL" << 'PYEOF'
+import json, os, re, sys
+
+inst = sys.argv[1].strip() or "default"
+novnc_dir = "/usr/share/novnc"
+if os.path.isdir(novnc_dir):
+    manifest = {
+        "name": f"RACE - {inst}",
+        "short_name": f"RACE {inst}",
+        "start_url": "/vnc.html?autoconnect=true&resize=scale",
+        "scope": "/",
+        "display": "standalone",
+        "background_color": "#0f172a",
+        "theme_color": "#0f172a",
+        "icons": [
+            {"src": "app/images/icons/novnc-192x192.png", "sizes": "192x192", "type": "image/png"},
+            {"src": "app/images/icons/novnc-152x152.png", "sizes": "152x152", "type": "image/png"},
+        ],
+    }
+    with open(os.path.join(novnc_dir, "manifest.json"), "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2)
+    with open(os.path.join(novnc_dir, "race-sw.js"), "w", encoding="utf-8") as f:
+        f.write("self.addEventListener('fetch', () => {});\n")
+
+    vnc_html = os.path.join(novnc_dir, "vnc.html")
+    if os.path.isfile(vnc_html):
+        html = open(vnc_html, "r", encoding="utf-8").read()
+        html = re.sub(r"<title>.*?</title>", f"<title>RACE - {inst}</title>", html, count=1)
+        if 'href="manifest.json"' not in html:
+            inject = (
+                '    <link rel="manifest" href="manifest.json">\n'
+                f'    <meta name="apple-mobile-web-app-title" content="RACE - {inst}">\n'
+                '    <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("race-sw.js").catch(()=>{});}</script>\n'
+                "</head>"
+            )
+            html = html.replace("</head>", inject, 1)
+        with open(vnc_html, "w", encoding="utf-8") as f:
+            f.write(html)
+PYEOF
+
 echo "=========================================="
 echo " Remote Agents Workstation [${INSTANCE_NAME:-default}] starting..."
-echo " - Desktop (noVNC): http://127.0.0.1:${HOST_VNC_WEB_PORT:-6080}/vnc.html?autoconnect=true&resize=scale"
+echo " - Desktop (PWA):   http://127.0.0.1:${HOST_VNC_WEB_PORT:-6080}/vnc.html?autoconnect=true&resize=scale"
 echo " - Hermes Web UI:   http://127.0.0.1:${HOST_HERMES_WEB_PORT:-9120}  (user: ${WEBAPP_USER})"
 echo " - Hermes API:      http://127.0.0.1:${HOST_HERMES_API_PORT:-8642}/v1  (Bearer API_SERVER_KEY)"
-echo " - Eval Runner API: http://127.0.0.1:${HOST_EVAL_API_PORT:-8700}/run  (Bearer API_SERVER_KEY)"
+echo " - Eval Jobs API:   http://127.0.0.1:${HOST_EVAL_API_PORT:-8700}/jobs  (Bearer API_SERVER_KEY)"
 echo " - Eval scripts:    /home/dev/eval-scripts  ->  /home/dev/eval-results"
 echo "=========================================="
 

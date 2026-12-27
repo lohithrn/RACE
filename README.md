@@ -55,6 +55,8 @@ chmod +x instance.sh
 ./instance.sh down work                                # stop instance without losing logins
 ```
 
+When ready, open the printed Desktop URL in Chrome (`Install app` icon in address bar) or Safari (`File → Add to Dock`) to get one standalone Mac Dock app per instance (`RACE - <instance>`).
+
 ---
 
 ## 3. Deploy Directly to Contabo VPS (Interactive Script)
