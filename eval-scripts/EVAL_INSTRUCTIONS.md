@@ -1,17 +1,38 @@
-# Real Estate Agent Eval Rules (Skill / Protocol)
+# Real Estate Agent Eval Rules (AI-Agent Evaluator Protocol)
 
-When evaluating real estate platforms for any buyer/investor goal:
+This evaluation is executed by an **AI agent** using live accessibility elements, visual page inspection, and **reference screenshots** (`eval-scripts/reference-shots/`) rather than brittle CSS selectors alone (because site UIs change frequently).
 
-1. **Never craft or pre-fill filtered search URLs.** Every evaluation must start from the plain homepage:
+## Core Principles
+
+1. **AI-Agent Adaptability (No Brittle Selectors Only):**
+   - Treat CSS selectors below as **hints**, not hard requirements. If a button or drawer moves or is renamed, inspect the live page elements and reference screenshots to find the AI chat/search control visually.
+2. **Single Persistent Browser Session:**
+   - Reuse one persistent browser session across goals (using reset/delete/new-chat inside the UI, e.g. RealAssist™ Delete/Trash button) rather than spawning a fresh browser window per goal. Only create a fresh session if a site blocks or stalls.
+3. **Never craft or pre-fill filtered search URLs.** Every evaluation must start from the plain homepage:
    - `https://www.realtor.com/`
    - `https://www.zillow.com/`
    - `https://www.redfin.com/`
-2. **Realtor.com must use RealAssist™ (`Ask a question` / `#chat-input`):**
+
+## Platform-Specific Flows
+
+4. **Realtor.com — Mandatory RealAssist™ Flow (see `reference-shots/realtor-realassist-reference.png`):**
    - Do **not** use the regular Realtor.com search bar.
-   - Click `[data-testid="realassist-seeds-ask-a-question"]` (or the RealAssist / Ask button) to open the **RealAssist™ Beta** window, submit the full natural-language goal prompt into `#chat-input`, wait for listings/response inside that window, and screenshot the open RealAssist™ window.
-3. **Zillow must use its homepage natural-language/semantic search input** with the raw goal prompt and verify whether `searchQueryState` + rendered cards actually match every constraint (e.g., `5 acres` = `217,800 sqft`, not `2` or `4` acres).
-4. **Redfin must use its homepage search + `Ask` AI Assistant (`[data-testid="companion-entry-toggle"]` / `[data-testid="companion-input"]`)** with the raw goal prompt.
-5. **Outcome Classification:**
-   - `PASS`: Evaluable (not bot-blocked), agent responded, and listings/filters satisfy goal constraints.
-   - `FAIL`: Page/agent loaded cleanly, but dropped constraints (e.g., ignored acreage/beds) or returned no valid matches.
-   - `UNABLE`: Bot wall, CAPTCHA, blank/interstitial page, or stalled navigation prevented evaluation.
+   - Click the **RealAssist™** / **Ask a question** button (hint: `[data-testid="realassist-seeds-ask-a-question"]`) to open the **RealAssist™ Beta** chat drawer.
+   - Submit the full natural-language buyer goal into the RealAssist™ input (hint: `#chat-input`), wait for the AI response + listing cards inside the drawer, and reset with the Trash/Delete button between goals.
+5. **Zillow — Semantic / Natural-Language Search:**
+   - Submit the full natural-language buyer goal in Zillow's homepage semantic search bar.
+   - Verify whether `searchQueryState` and rendered cards actually obey every numeric constraint (e.g., `5 acres` = `217,800 sqft`, not silently downgraded to `4 acres` / `87,120 sqft`).
+6. **Redfin — Two-Step City + `✦ Ask` AI Flow (see `reference-shots/redfin-ask-reference.png`):**
+   - **Step 1:** Type **only the city/place name** (e.g. `Austin, TX`) in Redfin's search box to land on the city search view where the **`✦ Ask`** button appears in the top bar.
+   - **Step 2:** Click **`✦ Ask`** (hint: `[data-testid="companion-entry-toggle"]`) to open the **Ask Redfin** AI drawer, type the full natural-language buyer goal into **"Refine your search..."** (hint: `[data-testid="companion-input"]`), and send.
+   - **Step 3:** Inspect both the Ask Redfin filter chip/reply (`3+ beds, 5+ acre lot`) AND click/follow the filtered results link (note: in single-webview preview, `target="_blank"` on the filter chip may hang `about:blank` — in full Chrome/CDP capture the target URL and verify the filtered listings directly).
+
+## Classification & Ranking Eligibility
+
+7. **3-Way Outcome Taxonomy:**
+   - `PASS`: Evaluable (not blocked), AI responded, and filters/listings satisfy all goal constraints.
+   - `FAIL`: Evaluable (page & AI loaded cleanly), but dropped/relaxed constraints (e.g. `5 acres` → `4 acres`) or returned invalid matches.
+   - `UNABLE`: Bot wall, CAPTCHA, blank interstitial, or stalled navigation prevented evaluation.
+8. **Ranking Eligibility Rule:**
+   - Only platforms with **`Evaluable Rate > 0%`** (`PASS` or `FAIL` runs) are **eligible** for capability ranking (`#1`, `#2`, ...).
+   - Platforms with `0%` evaluable runs (`100% UNABLE`) must be shown explicitly as **`INELIGIBLE FOR RANKING (UNABLE)`** — never assigned a `#3` rank or fake composite score.
