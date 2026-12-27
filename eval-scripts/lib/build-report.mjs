@@ -135,17 +135,22 @@ function buildPassKSvg(platStats) {
 }
 
 function buildMetricBarsSvg(platStats, sortFn, valueFn, widthFn) {
-  const sorted = [...platStats].sort(sortFn);
+  const sorted = [...platStats].sort((a, b) => {
+    if (a.eligible !== b.eligible) return a.eligible ? -1 : 1;
+    return sortFn(a, b);
+  });
   const W = 560, H = 175;
   const rows = sorted
     .map((p, idx) => {
       const y = 20 + idx * 50;
-      const w = Math.max(8, Math.min(340, (widthFn(p) / 100) * 340));
+      const w = p.eligible ? Math.max(8, Math.min(340, (widthFn(p) / 100) * 340)) : 0;
+      const rankTag = p.eligible ? `#${idx + 1} ${p.short}` : `N/A ${p.short}`;
+      const valTag = p.eligible ? valueFn(p) : 'Ineligible (UNABLE)';
       return `
-        <text x="8" y="${y + 16}" font-size="12.5" font-weight="700" fill="#111111">#${idx + 1} ${esc(p.short)}</text>
+        <text x="8" y="${y + 16}" font-size="12.5" font-weight="700" fill="${p.eligible ? '#111111' : '#9a5b00'}">${esc(rankTag)}</text>
         <rect x="135" y="${y + 3}" width="340" height="18" rx="9" fill="#f1ece6"/>
-        <rect x="135" y="${y + 3}" width="${w}" height="18" rx="9" fill="${p.color}"/>
-        <text x="486" y="${y + 16}" font-size="12.5" font-weight="800" fill="#111111">${esc(valueFn(p))}</text>
+        ${p.eligible ? `<rect x="135" y="${y + 3}" width="${w}" height="18" rx="9" fill="${p.color}"/>` : ''}
+        <text x="484" y="${y + 16}" font-size="12" font-weight="800" fill="${p.eligible ? '#111111' : '#9a5b00'}">${esc(valTag)}</text>
       `;
     })
     .join('');
@@ -177,15 +182,25 @@ function buildOutcomeStackedHtml(platStats) {
 }
 
 function buildRankedBarsHtml(platStats, sortFn, valueFn, widthFn) {
-  return [...platStats]
-    .sort(sortFn)
-    .map(
-      (p, idx) => `
+  const sorted = [...platStats].sort((a, b) => {
+    if (a.eligible !== b.eligible) return a.eligible ? -1 : 1;
+    return sortFn(a, b);
+  });
+  return sorted
+    .map((p, idx) => {
+      if (!p.eligible) {
+        return `
+        <div class="bar-row">
+          <div class="bar-label"><span><span class="pill pill-unable">INELIGIBLE</span> ${esc(p.label)}</span><strong>UNABLE (0% evaluable)</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:0%"></div></div>
+        </div>`;
+      }
+      return `
       <div class="bar-row">
         <div class="bar-label"><span><strong>#${idx + 1}</strong> ${esc(p.label)}</span><strong>${esc(valueFn(p))}</strong></div>
         <div class="bar-track"><div class="bar-fill ${p.fillClass}" style="width:${Math.max(3, Math.min(100, widthFn(p)))}%"></div></div>
-      </div>`
-    )
+      </div>`;
+    })
     .join('');
 }
 
@@ -215,6 +230,16 @@ function renderSection({ id, numLabel, doc, leftVisualHtml, rightBarsHtml, takea
 }
 
 function comparePair(a, b) {
+  if (!a.eligible || !b.eligible) {
+    const blocked = [!a.eligible ? a.label : null, !b.eligible ? b.label : null].filter(Boolean).join(', ');
+    return `<tr>
+      <td>${esc(a.label)} vs ${esc(b.label)}</td>
+      <td><span class="pill pill-unable">INELIGIBLE</span></td>
+      <td>N/A</td>
+      <td>${esc(blocked)} had 0% evaluable runs (UNABLE) — excluded from capability ranking</td>
+    </tr>`;
+  }
+
   const better = a.compositeScore >= b.compositeScore ? a : b;
   const other = better === a ? b : a;
   const delta = better.compositeScore - other.compositeScore;
@@ -262,19 +287,42 @@ export function buildReport(resultsRoot) {
     return null;
   }
 
-  const platStats = PLATFORMS.map((p) => summarizePlatform(goalResults, p.key));
-  const ranked = [...platStats].sort((a, b) => b.compositeScore - a.compositeScore);
-  ranked.forEach((p, idx) => {
+  const platStats = PLATFORMS.map((p) => {
+    const s = summarizePlatform(goalResults, p.key);
+    s.eligible = s.unblockedRatePct > 0;
+    return s;
+  });
+  const eligibleRanked = platStats.filter((p) => p.eligible).sort((a, b) => b.compositeScore - a.compositeScore);
+  const ineligibleList = platStats.filter((p) => !p.eligible);
+  eligibleRanked.forEach((p, idx) => {
     p.rank = idx + 1;
   });
+  ineligibleList.forEach((p) => {
+    p.rank = null;
+  });
+  const ranked = [...eligibleRanked, ...ineligibleList];
 
-  const winner = ranked[0];
-  const runnerUp = ranked[1];
+  const winner = eligibleRanked[0] || ranked[0];
+  const runnerUp = eligibleRanked[1] || ranked[1];
   const trialsPerGoal = goalResults[0]?.trials || 3;
 
   const platformCards = ranked
-    .map(
-      (p) => `
+    .map((p) => {
+      if (!p.eligible) {
+        return `
+        <div class="card ineligible">
+          <span class="rank-badge rank-badge-ineligible">Ineligible (UNABLE)</span>
+          <h3>${esc(p.label)}</h3>
+          <div class="metric-big" style="color:#9a5b00;">Ineligible</div>
+          <div class="muted" style="margin-bottom:8px;">
+            <span class="pill pill-unable">${p.unableTotal} UNABLE (0% Evaluable)</span>
+          </div>
+          <div class="muted">
+            Excluded from capability ranking because 0 runs could be evaluated (blocked or stalled navigation).
+          </div>
+        </div>`;
+      }
+      return `
       <div class="card rank-${p.rank}">
         <span class="rank-badge rank-badge-${p.rank}">Rank #${p.rank}</span>
         <h3>${esc(p.label)}</h3>
@@ -289,15 +337,16 @@ export function buildReport(resultsRoot) {
           Constraints: <strong>${p.constraintAccuracyPct}%</strong> &bull; Richness: <strong>${p.dataRichnessPct}%</strong><br>
           Evaluable: <strong>${p.unblockedRatePct}%</strong> &bull; Avg TTFR: <strong>${p.avgTtfrMs} ms</strong>
         </div>
-      </div>`
-    )
+      </div>`;
+    })
     .join('');
 
-  const topPassK = [...platStats].sort((a, b) => b.passCubedPct - a.passCubedPct)[0];
-  const topAcc = [...platStats].sort((a, b) => b.constraintAccuracyPct - a.constraintAccuracyPct)[0];
+  const eligibleOrAll = eligibleRanked.length > 0 ? eligibleRanked : platStats;
+  const topPassK = [...eligibleOrAll].sort((a, b) => b.passCubedPct - a.passCubedPct)[0];
+  const topAcc = [...eligibleOrAll].sort((a, b) => b.constraintAccuracyPct - a.constraintAccuracyPct)[0];
   const topEval = [...platStats].sort((a, b) => b.unblockedRatePct - a.unblockedRatePct)[0];
-  const topRich = [...platStats].sort((a, b) => b.dataRichnessPct - a.dataRichnessPct)[0];
-  const topSpeed = [...platStats].sort((a, b) => a.avgTtfrMs - b.avgTtfrMs)[0];
+  const topRich = [...eligibleOrAll].sort((a, b) => b.dataRichnessPct - a.dataRichnessPct)[0];
+  const topSpeed = [...eligibleOrAll].sort((a, b) => a.avgTtfrMs - b.avgTtfrMs)[0];
 
   const benchmarkSections = [
     renderSection({
@@ -351,26 +400,30 @@ export function buildReport(resultsRoot) {
   // Build queries.html rows with inline 3 screenshots + metric lens focus
   const queryTableRows = goalResults
     .map((g, idx) => {
-      const platList = ['realtor', 'zillow', 'redfin']
-        .map((k) => g.platforms?.[k])
-        .filter(Boolean)
-        .sort((a, b) => b.compositeScore - a.compositeScore);
-      const rankSummary = platList.map((p, rIdx) => `#${rIdx + 1} ${p.short || p.label} (${p.compositeScore})`).join('<br>');
+      const platList = ['realtor', 'zillow', 'redfin'].map((k) => g.platforms?.[k]).filter(Boolean);
+      const elig = platList.filter((p) => (p.unblockedRatePct ?? 0) > 0 && p.outcome !== 'UNABLE').sort((a, b) => b.compositeScore - a.compositeScore);
+      const inelig = platList.filter((p) => !((p.unblockedRatePct ?? 0) > 0 && p.outcome !== 'UNABLE'));
+      const rankSummary = [
+        ...elig.map((p, rIdx) => `#${rIdx + 1} ${p.short || p.label} (${p.compositeScore})`),
+        ...inelig.map((p) => `Ineligible: ${p.short || p.label} (UNABLE)`),
+      ].join('<br>');
       const outcomesAll = ['realtor', 'zillow', 'redfin'].map((k) => g.platforms?.[k]?.outcome || '').join(',');
 
       const platformCell = (pMeta) => {
         const e = g.platforms?.[pMeta.key];
         if (!e) return '—';
         const outcome = e.outcome || 'FAIL';
+        const isEligible = (e.unblockedRatePct ?? 0) > 0 && outcome !== 'UNABLE';
         const firstRun = e.runs?.[0];
         const shot = e.runs?.find((r) => r.screenshot)?.screenshot;
         const shotTag = shot
           ? `<img class="mini-shot" src="${esc(g.goalId)}/${esc(shot)}" alt="${esc(pMeta.label)}" onclick="openShot('${esc(g.goalId)}/${esc(shot)}','${esc(g.goalId)} — ${esc(pMeta.label)} (${esc(outcome)})')">`
           : `<div class="muted" style="margin-top:6px;">No screenshot</div>`;
+        const scoreTag = isEligible ? `Score <strong>${e.compositeScore}</strong>` : `<strong>Ineligible</strong>`;
         return `
           <span class="pill ${outcomeClass(outcome)}">${esc(outcome)}</span>
-          <span class="muted" style="margin-left:4px;">Score <strong>${e.compositeScore}</strong></span>
-          <div class="muted" style="margin-top:3px;">pass^3 ${e.passCubedPct}% &bull; Acc ${e.constraintAccuracyPct}% &bull; ${e.avgTtfrMs} ms</div>
+          <span class="muted" style="margin-left:4px;">${scoreTag}</span>
+          <div class="muted" style="margin-top:3px;">${isEligible ? `pass^3 ${e.passCubedPct}% &bull; Acc ${e.constraintAccuracyPct}% &bull; ${e.avgTtfrMs} ms` : 'Excluded from ranking (UNABLE)'}</div>
           ${shotTag}`;
       };
 
@@ -423,7 +476,11 @@ export function buildReport(resultsRoot) {
     .join('');
 
   const ts = new Date().toISOString();
-  const winnerSummary = `${winner.label} (#1) leads #2 ${runnerUp.label} by +${winner.compositeScore - runnerUp.compositeScore} composite points (${winner.passTotal} PASS / ${winner.failTotal} FAIL / ${winner.unableTotal} UNABLE vs ${runnerUp.passTotal} PASS / ${runnerUp.failTotal} FAIL / ${runnerUp.unableTotal} UNABLE).`;
+  const ineligNote = ineligibleList.length > 0 ? ` • Ineligible (UNABLE): ${ineligibleList.map((p) => p.label).join(', ')}` : '';
+  const winnerSummary =
+    runnerUp && runnerUp.eligible
+      ? `${winner.label} (#1) leads #2 ${runnerUp.label} by +${winner.compositeScore - runnerUp.compositeScore} composite points (${winner.passTotal} PASS / ${winner.failTotal} FAIL / ${winner.unableTotal} UNABLE vs ${runnerUp.passTotal} PASS / ${runnerUp.failTotal} FAIL / ${runnerUp.unableTotal} UNABLE).${ineligNote}`
+      : `${winner.label} (#1) is the only eligible platform evaluated (${winner.passTotal} PASS / ${winner.failTotal} FAIL).${ineligNote}`;
 
   const reportHtml = reportTpl
     .replaceAll('{{TIMESTAMP}}', () => esc(ts))
