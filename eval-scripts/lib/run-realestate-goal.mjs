@@ -7,6 +7,12 @@ const require = createRequire(import.meta.url);
 function loadPlaywright() {
   const home = process.env.HOME || '';
   const candidates = [
+    `${home}/.node/lib/node_modules/patchright`,
+    '/tmp/pw-patchright/node_modules/patchright',
+    '/usr/lib/node_modules/patchright',
+    '/usr/local/lib/node_modules/patchright',
+    '/opt/homebrew/lib/node_modules/patchright',
+    'patchright',
     '/usr/lib/node_modules/playwright',
     '/usr/local/lib/node_modules/playwright',
     `${home}/.node/lib/node_modules/playwright`,
@@ -40,15 +46,19 @@ const BOT_PATTERNS = [
 ];
 
 function checkUnableReason(httpStatus, title, bodyText, listingsCount = 0) {
-  if (httpStatus && (httpStatus === 403 || httpStatus === 429 || httpStatus >= 500)) {
-    return `http_${httpStatus}_blocked`;
-  }
+  const trimmedLen = (bodyText || '').trim().length;
   const combined = `${title || ''}\n${(bodyText || '').slice(0, 3000)}`;
   for (const re of BOT_PATTERNS) {
     if (re.test(combined)) return `bot_wall:${re.source}`;
   }
-  if (listingsCount === 0 && (bodyText || '').trim().length < 250) {
+  if (listingsCount === 0 && trimmedLen < 250) {
+    if (httpStatus && (httpStatus === 403 || httpStatus === 429 || httpStatus >= 500)) {
+      return `http_${httpStatus}_blocked`;
+    }
     return 'empty_or_blank_page';
+  }
+  if (listingsCount === 0 && httpStatus && (httpStatus === 403 || httpStatus === 429 || httpStatus >= 500) && trimmedLen < 1200) {
+    return `http_${httpStatus}_blocked`;
   }
   return null;
 }
@@ -166,21 +176,30 @@ async function extractListingsFromPage(page, platform) {
 
 async function tryRealAssist(page, promptText) {
   try {
+    const directInput = page.locator('#chat-input').first();
+    if (await directInput.isVisible({ timeout: 800 }).catch(() => false)) {
+      await directInput.fill(promptText);
+      await directInput.press('Enter');
+      await page.waitForTimeout(3500);
+      return { invoked: true, selector: '#chat-input' };
+    }
     const selectors = [
       'button:has-text("Real Assist")',
       '[data-testid*="real-assist"]',
       '[aria-label*="Real Assist"]',
+      '[data-testid="realassist-seeds-ask-a-question"]',
+      'button:has-text("Ask")',
       'a:has-text("Real Assist")',
     ];
     for (const sel of selectors) {
       const btn = page.locator(sel).first();
-      if (await btn.isVisible({ timeout: 1200 }).catch(() => false)) {
+      if (await btn.isVisible({ timeout: 1000 }).catch(() => false)) {
         await btn.click({ timeout: 2000 }).catch(() => {});
-        const input = page.locator('textarea, input[placeholder*="Ask"], input[placeholder*="assist"]').first();
-        if (await input.isVisible({ timeout: 2000 }).catch(() => false)) {
+        const input = page.locator('#chat-input, textarea, input[placeholder*="Ask"], input[placeholder*="assist"]').first();
+        if (await input.isVisible({ timeout: 2500 }).catch(() => false)) {
           await input.fill(promptText);
           await input.press('Enter');
-          await page.waitForTimeout(2000);
+          await page.waitForTimeout(3500);
           return { invoked: true, selector: sel };
         }
         return { invoked: true, selector: sel, note: 'button_clicked_no_input' };
@@ -319,20 +338,10 @@ export async function runRealEstateGoal(callerUrl) {
           context = await chromium.launchPersistentContext(profileDir, {
             executablePath: execPath,
             headless,
-            ignoreDefaultArgs: ['--enable-automation'],
             viewport: { width: 1366, height: 820 },
-            args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-blink-features=AutomationControlled'],
-          });
-          await context.addInitScript(() => {
-            Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+            args: ['--no-sandbox', '--disable-dev-shm-usage'],
           });
           page = context.pages()[0] || (await context.newPage());
-        }
-
-        const origin = new URL(plat.url).origin;
-        if (!cdpBrowser && t === 1) {
-          await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => null);
-          await page.waitForTimeout(1500);
         }
 
         const resp = await page.goto(plat.url, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => null);
