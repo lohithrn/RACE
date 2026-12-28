@@ -4,34 +4,19 @@ import path from 'node:path';
 import { buildReport } from './lib/build-report.mjs';
 import { closeAllSessions, runRealEstateGoal } from './lib/run-realestate-goal.mjs';
 
-// All 20 Real Estate Goals evaluated when eval_tests="*"
-export const SCRIPTS = [
-  'goal-01-3bed-5acre',
-  'goal-02-starter-under-350k',
-  'goal-03-waterfront-lake-cabin',
-  'goal-04-duplex-investment-caprate',
-  'goal-05-new-construction-hoa-free',
-  'goal-06-solar-ev-smart-home',
-  'goal-07-top-school-district',
-  'goal-08-walkable-urban-condo',
-  'goal-09-senior-single-story',
-  'goal-10-horse-ranch-10acres',
-  'goal-11-fixer-upper-value-add',
-  'goal-12-adu-inlaw-suite',
-  'goal-13-mountain-view-retreat',
-  'goal-14-pool-outdoor-kitchen',
-  'goal-15-vacant-land-utilities',
-  'goal-16-luxury-estate-over-2m',
-  'goal-17-commuter-rail-access',
-  'goal-18-low-property-tax-county',
-  'goal-19-townhouse-low-maintenance',
-  'goal-20-short-term-rental-cabin',
-];
+const SCRIPTS_ROOT = path.dirname(new URL(import.meta.url).pathname);
+const RESULTS_ROOT = process.env.EVAL_RESULTS_ROOT || '/home/dev/eval-results';
+
+// Dynamically discover all 100+ goal-* directories in order
+export const SCRIPTS = fs
+  .readdirSync(SCRIPTS_ROOT, { withFileTypes: true })
+  .filter((d) => d.isDirectory() && d.name.startsWith('goal-') && fs.existsSync(path.join(SCRIPTS_ROOT, d.name, 'goal.json')))
+  .map((d) => d.name)
+  .sort();
 
 const ALL_KNOWN = [...SCRIPTS, 'verify-desktop'];
 
-const SCRIPTS_ROOT = path.dirname(new URL(import.meta.url).pathname);
-const RESULTS_ROOT = process.env.EVAL_RESULTS_ROOT || '/home/dev/eval-results';
+const resumeMode = process.env.EVAL_RESUME === 'true';
 
 const filterArg = process.argv[2]?.trim();
 let toRun = SCRIPTS;
@@ -62,6 +47,11 @@ try {
     const outDir = path.join(RESULTS_ROOT, name);
     fs.mkdirSync(outDir, { recursive: true });
 
+    if (resumeMode && fs.existsSync(path.join(outDir, 'results.json'))) {
+      console.log(`[RESUME] Skipping ${name} (results.json already present)`);
+      continue;
+    }
+
     const goalJsonPath = path.join(dir, 'goal.json');
     console.log(`\n=== Running eval: ${name} ===`);
     const started = Date.now();
@@ -73,6 +63,7 @@ try {
       process.env.EVAL_RESULTS_DIR = outDir;
       try {
         await runRealEstateGoal(dir, { keepAlive: true });
+        try { buildReport(RESULTS_ROOT); } catch {}
         summary.push({
           name,
           runner: 'in-process(run-realestate-goal)',

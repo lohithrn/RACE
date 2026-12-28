@@ -43,11 +43,15 @@ const BOT_PATTERNS = [
   /are you a robot/i,
   /unusual traffic/i,
   /pardon our interruption/i,
+  /log in to continue/i,
 ];
 
-function checkUnableReason(httpStatus, title, bodyText, listingsCount = 0) {
+function checkUnableReason(httpStatus, title, bodyText, listingsCount = 0, currentUrl = '') {
+  if (/accounts\.google\.com|login\.realtor\.com|newscorp\.okta\.com/i.test(currentUrl || '')) {
+    return 'auth_wall_login_required';
+  }
   const trimmedLen = (bodyText || '').trim().length;
-  const combined = `${title || ''}\n${(bodyText || '').slice(0, 3000)}`;
+  const combined = `${title || ''}\n${(bodyText || '').slice(0, 4000)}`;
   for (const re of BOT_PATTERNS) {
     if (re.test(combined)) return `bot_wall:${re.source}`;
   }
@@ -124,6 +128,51 @@ function evaluateConstraints(listings, bodyText, constraints = {}, currentUrl = 
       ok = listings.some((l) => l.price !== null && l.price >= constraints.minPrice);
     }
     checks.push({ key: 'minPrice', expected: constraints.minPrice, ok });
+  }
+
+  if (constraints.maxHoa !== undefined) {
+    let ok = false;
+    if (zState?.hoa) {
+      ok = zState.hoa.max !== null && zState.hoa.max !== undefined && Number(zState.hoa.max) <= constraints.maxHoa;
+    } else if (platform === 'redfin') {
+      const m = (currentUrl || '').match(/hoa=(\d+)/i);
+      ok = m ? Number(m[1]) <= constraints.maxHoa : /no hoa|hoa up to/i.test(bodyText || '');
+    } else {
+      ok = !/do not directly track.*hoa/i.test(bodyText || '') && /hoa/i.test(bodyText || '');
+    }
+    checks.push({ key: 'maxHoa', expected: constraints.maxHoa, ok });
+  }
+
+  if (constraints.minWalkScore) {
+    let ok = false;
+    if (platform === 'redfin') {
+      const m = (currentUrl || '').match(/walk-score=(\d+)/i);
+      ok = m ? Number(m[1]) >= constraints.minWalkScore : new RegExp(`walk\\s*score\\s*${constraints.minWalkScore}\\+`, 'i').test(bodyText || '');
+    } else if (platform === 'zillow') {
+      ok = false; // Zillow semantic search does not filter by Walk Score
+    } else {
+      ok = !/do not directly track.*walk score/i.test(bodyText || '') && new RegExp(`walk\\s*score\\s*(?:of\\s*)?${constraints.minWalkScore}`, 'i').test(bodyText || '');
+    }
+    checks.push({ key: 'minWalkScore', expected: constraints.minWalkScore, ok });
+  }
+
+  if (constraints.maxBeds) {
+    let ok = true;
+    if (zState?.beds) {
+      ok = zState.beds.max !== null && Number(zState.beds.max) <= constraints.maxBeds;
+    } else if (platform === 'redfin') {
+      const m = (currentUrl || '').match(/max-beds=(\d+)/i);
+      if (m) ok = Number(m[1]) <= constraints.maxBeds;
+    }
+    checks.push({ key: 'maxBeds', expected: constraints.maxBeds, ok });
+  }
+
+  if (constraints.singleStory) {
+    let ok = false;
+    if (zState?.singleStory) ok = Boolean(zState.singleStory.value);
+    else if (platform === 'redfin') ok = /max-stories=1|single\s*story/i.test(`${currentUrl} ${bodyText}`);
+    else ok = /single[- ]story/i.test(bodyText || '');
+    checks.push({ key: 'singleStory', expected: true, ok });
   }
 
   if (Array.isArray(constraints.keywords) && constraints.keywords.length > 0) {
@@ -585,7 +634,7 @@ export async function runRealEstateGoal(callerUrl, { keepAlive = false } = {}) {
         }
 
         let initial = await extractAgentOutput(page, plat.key);
-        let unableReason = checkUnableReason(httpStatus, initial.title, initial.bodyText, initial.fullBodyLen > 400 ? 1 : 0);
+        let unableReason = checkUnableReason(httpStatus, initial.title, initial.bodyText, initial.fullBodyLen > 400 ? 1 : 0, initial.currentUrl);
 
         if (unableReason && waitForHuman && !humanWaitTimedOutForPlatform) {
           const waitRes = await waitForHumanUnblock(page, plat, unableReason, resultsRoot, humanWaitSec);
@@ -613,7 +662,7 @@ export async function runRealEstateGoal(callerUrl, { keepAlive = false } = {}) {
         await waitForGroundedRender(page, plat.key);
         const extracted = await extractAgentOutput(page, plat.key).catch(() => initial);
         if (!unableReason) {
-          unableReason = checkUnableReason(httpStatus, extracted.title, extracted.bodyText, extracted.listings.length);
+          unableReason = checkUnableReason(httpStatus, extracted.title, extracted.bodyText, extracted.listings.length, extracted.currentUrl);
         }
 
         const shotPath = path.join(resultsDir, shotFile);
@@ -639,6 +688,9 @@ export async function runRealEstateGoal(callerUrl, { keepAlive = false } = {}) {
         );
         const richnessPct = calcRichness(extracted.listings);
 
+        const isAdvisoryOnly = !goalSpec.constraints?.minBeds && !goalSpec.constraints?.maxPrice;
+        const refusedAnswer = /can.?t give a reliable explanation|no options are currently available|without the right verified guidance/i.test(extracted.bodyText || '');
+
         let status;
         if (unableReason) {
           status = 'UNABLE';
@@ -646,6 +698,10 @@ export async function runRealEstateGoal(callerUrl, { keepAlive = false } = {}) {
           await resetSession(plat.key);
         } else if (agentRun && !agentRun.invoked) {
           status = 'FAIL';
+        } else if (refusedAnswer) {
+          status = 'FAIL';
+        } else if (isAdvisoryOnly && (extracted.bodyText || '').trim().length >= 250 && constraintEval.accuracyPct >= 75) {
+          status = 'PASS';
         } else if (extracted.listings.length > 0 && constraintEval.accuracyPct >= 75) {
           status = 'PASS';
         } else {
