@@ -433,9 +433,12 @@ async function runRedfinAgent(page, promptText) {
       await inp.click({ timeout: 3000 }).catch(() => {});
       await page.waitForTimeout(300);
       await page.keyboard.type(cityTerm, { delay: 30 }).catch(() => {});
-      await page.waitForTimeout(900);
+      await page.waitForTimeout(1000);
+      await page.keyboard.press('ArrowDown').catch(() => {});
+      await page.waitForTimeout(200);
       await page.keyboard.press('Enter').catch(() => {});
-      await page.waitForTimeout(4500);
+      await page.waitForURL((u) => u.pathname && u.pathname !== '/', { timeout: 7000 }).catch(() => {});
+      await page.waitForTimeout(2500);
     }
   }
   // Step 2: Open Ask Redfin drawer & type into textarea[data-testid="companion-input"] (never outer DIV)
@@ -463,9 +466,11 @@ function derivePlatformOutcome(passCount, failCount, unableCount) {
   return 'FAIL';
 }
 
+const PROFILE_SEQ = new Map();
 function getProfileDir(platKey) {
   const base = fs.existsSync('/home/dev/.cache') ? '/home/dev/.cache/race-eval-browser' : '/tmp/race-eval-browser';
-  const dir = path.join(base, platKey);
+  const seq = PROFILE_SEQ.get(platKey) || 0;
+  const dir = path.join(base, `${platKey}-${seq}`);
   fs.mkdirSync(dir, { recursive: true });
   return dir;
 }
@@ -500,7 +505,7 @@ async function acquireSession(chromium, platKey, cdpUrl, execPath, headless) {
     page = context.pages()[0] || (await context.newPage());
   }
 
-  const session = { cdpBrowser, context, page };
+  const session = { cdpBrowser, context, page, profileDir };
   SESSION_POOL.set(platKey, session);
   return session;
 }
@@ -508,6 +513,7 @@ async function acquireSession(chromium, platKey, cdpUrl, execPath, headless) {
 async function resetSession(platKey, clearProfile = true) {
   const s = SESSION_POOL.get(platKey);
   SESSION_POOL.delete(platKey);
+  const oldDir = s?.profileDir;
   if (s) {
     try {
       if (s.context) {
@@ -524,12 +530,11 @@ async function resetSession(platKey, clearProfile = true) {
     }
   }
   if (clearProfile) {
-    await new Promise((r) => setTimeout(r, 400));
-    try {
-      const base = fs.existsSync('/home/dev/.cache') ? '/home/dev/.cache/race-eval-browser' : '/tmp/race-eval-browser';
-      fs.rmSync(path.join(base, platKey), { recursive: true, force: true });
-    } catch {
-      // ignore
+    PROFILE_SEQ.set(platKey, (PROFILE_SEQ.get(platKey) || 0) + 1);
+    if (oldDir) {
+      setTimeout(() => {
+        try { fs.rmSync(oldDir, { recursive: true, force: true }); } catch {}
+      }, 1500);
     }
   }
 }
