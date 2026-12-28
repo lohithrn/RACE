@@ -516,8 +516,17 @@ async function resetSession(platKey, clearProfile = true) {
   const oldDir = s?.profileDir;
   if (s) {
     try {
+      if (s.page && !s.page.isClosed()) {
+        await s.page
+          .evaluate(() => {
+            try { localStorage.clear(); } catch {}
+            try { sessionStorage.clear(); } catch {}
+          })
+          .catch(() => {});
+      }
       if (s.context) {
         await s.context.clearCookies().catch(() => {});
+        await s.context.clearPermissions().catch(() => {});
       }
       if (s.cdpBrowser) {
         if (s.page && !s.page.isClosed()) await s.page.close().catch(() => {});
