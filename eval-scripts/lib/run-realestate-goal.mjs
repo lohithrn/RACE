@@ -44,6 +44,7 @@ const BOT_PATTERNS = [
   /unusual traffic/i,
   /pardon our interruption/i,
   /log in to continue/i,
+  /realassist™?\s*ai\s*is\s*ready\s*when\s*they\s*do/i,
 ];
 
 function checkUnableReason(httpStatus, title, bodyText, listingsCount = 0, currentUrl = '') {
@@ -51,9 +52,12 @@ function checkUnableReason(httpStatus, title, bodyText, listingsCount = 0, curre
     return 'auth_wall_login_required';
   }
   const trimmedLen = (bodyText || '').trim().length;
-  const combined = `${title || ''}\n${(bodyText || '').slice(0, 4000)}`;
+  const combined = `${title || ''}\n${(bodyText || '').slice(0, 6000)}`;
   for (const re of BOT_PATTERNS) {
-    if (re.test(combined)) return `bot_wall:${re.source}`;
+    if (re.test(combined)) {
+      if (/log in|realassist/i.test(re.source)) return 'auth_wall_login_required';
+      return `bot_wall:${re.source}`;
+    }
   }
   if (listingsCount === 0 && trimmedLen < 250) {
     if (httpStatus && (httpStatus === 403 || httpStatus === 429 || httpStatus >= 500)) {
@@ -138,7 +142,9 @@ function evaluateConstraints(listings, bodyText, constraints = {}, currentUrl = 
       const m = (currentUrl || '').match(/hoa=(\d+)/i);
       ok = m ? Number(m[1]) <= constraints.maxHoa : /no hoa|hoa up to/i.test(bodyText || '');
     } else {
-      ok = !/do not directly track.*hoa/i.test(bodyText || '') && /hoa/i.test(bodyText || '');
+      ok =
+        !/do not directly track.*hoa|cannot filter directly by.*hoa/i.test(bodyText || '') &&
+        /hoa/i.test(bodyText || '');
     }
     checks.push({ key: 'maxHoa', expected: constraints.maxHoa, ok });
   }
@@ -151,7 +157,9 @@ function evaluateConstraints(listings, bodyText, constraints = {}, currentUrl = 
     } else if (platform === 'zillow') {
       ok = false; // Zillow semantic search does not filter by Walk Score
     } else {
-      ok = !/do not directly track.*walk score/i.test(bodyText || '') && new RegExp(`walk\\s*score\\s*(?:of\\s*)?${constraints.minWalkScore}`, 'i').test(bodyText || '');
+      ok =
+        !/do not directly track.*walk score|cannot filter directly by.*walk score/i.test(bodyText || '') &&
+        new RegExp(`walk\\s*score\\s*(?:of\\s*)?${constraints.minWalkScore}`, 'i').test(bodyText || '');
     }
     checks.push({ key: 'minWalkScore', expected: constraints.minWalkScore, ok });
   }
@@ -220,16 +228,33 @@ async function extractAgentOutput(page, platform) {
     let scope = document.body;
 
     if (plat === 'realtor') {
+      const chatNuke = document.querySelector('[data-testid="chat-nuke-button"]');
       const chatInput = document.querySelector('#chat-input');
-      if (chatInput) {
-        let cur = chatInput;
-        for (let i = 0; i < 6 && cur.parentElement; i++) cur = cur.parentElement;
-        scope = cur;
+      const anchor = chatNuke || chatInput;
+      if (anchor) {
+        let cur = anchor;
+        for (let i = 0; i < 10 && cur.parentElement; i++) {
+          cur = cur.parentElement;
+          if ((cur.innerText || '').trim().length > 450 && cur.querySelector('#chat-input, [data-testid="chat-nuke-button"]')) {
+            if (cur.parentElement && cur.parentElement !== document.body && cur.parentElement.innerText.length < 15000) {
+              scope = cur.parentElement;
+            } else {
+              scope = cur;
+            }
+          }
+        }
+        if (scope === document.body) scope = cur;
       }
     }
 
     const selectorsByPlatform = {
-      realtor: ['[data-testid="card-link"]', '[data-testid*="property-card"]', 'a[href*="/realestateandhomes-detail/"]'],
+      realtor: [
+        '[data-testid^="view-listing-card-"]',
+        '[data-testid^="tell-me-more-card-"]',
+        '[data-testid="card-link"]',
+        '[data-testid*="property-card"]',
+        'a[href*="/realestateandhomes-detail/"]',
+      ],
       zillow: ['article[data-test="property-card"]', 'li[class*="ListItem"] article', '[data-testid="property-card"]'],
       redfin: ['.HomeCardContainer', '[data-rf-test-name="mapHomeCard"]', '.bp-Homecard'],
     };
@@ -243,16 +268,26 @@ async function extractAgentOutput(page, platform) {
         break;
       }
     }
+    if (cards.length === 0 && plat === 'realtor' && window.location.pathname.startsWith('/realestateandhomes-search')) {
+      for (const sel of sels) {
+        const found = Array.from(document.querySelectorAll(sel)).filter((el) => !el.closest('[data-testid="carousel-track"]'));
+        if (found.length > 0) {
+          cards = found;
+          break;
+        }
+      }
+    }
 
     for (const card of cards.slice(0, 12)) {
+      if (card.closest('[data-testid="carousel-track"]')) continue;
       const container = card.closest('article, li, [class*="card" i], div') || card;
       const text = (container.innerText || card.innerText || '').replace(/\s+/g, ' ').trim();
       if (!text || text.length < 10) continue;
       const priceMatch = text.match(/\$[\d,]+(?:\.\d+)?/);
-      const bedMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:bd|bed|beds|br)\b/i);
-      const bathMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:ba|bath|baths)\b/i);
+      const bedMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:bd|bds|bed|beds|br)/i);
+      const bathMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:ba|bath|baths)/i);
       const acreMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:acre|acres|ac)\b/i);
-      const sqftMatch = text.match(/([\d,]+)\s*(?:sq\s*ft|sqft)\b/i);
+      const sqftMatch = text.match(/([\d,]+)\s*(?:sq\s*ft|sqft)/i);
       const link = container.querySelector('a[href]') || (card.tagName === 'A' ? card : null);
       results.push({
         raw: text.slice(0, 240),
@@ -278,23 +313,12 @@ async function extractAgentOutput(page, platform) {
 }
 
 async function runRealtorRealAssist(page, promptText, resetFirst = true) {
-  // Strictly use RealAssist AI window — reset existing conversation with trash icon only on Step 1
+  // Strictly use RealAssist AI window — open via #fab or seeds button, reset conversation on Step 1
   const chatInput = page.locator('#chat-input').first();
-  if (await chatInput.isVisible({ timeout: 800 }).catch(() => false)) {
-    if (resetFirst) {
-      const nuke = page.locator('[data-testid="chat-nuke-button"]').first();
-      if (await nuke.isVisible({ timeout: 800 }).catch(() => false)) {
-        await nuke.click({ timeout: 2000 }).catch(() => {});
-        await page.waitForTimeout(800);
-        const confirmDel = page.locator('[data-testid="reset-modal-confirm"]').first();
-        if (await confirmDel.isVisible({ timeout: 1000 }).catch(() => false)) {
-          await confirmDel.click({ timeout: 2000 }).catch(() => {});
-          await page.waitForTimeout(800);
-        }
-      }
-    }
-  } else {
+  if (!(await chatInput.isVisible({ timeout: 800 }).catch(() => false))) {
     const openSelectors = [
+      '#fab',
+      'button[aria-label*="Open RealAssist" i]',
       '[data-testid="realassist-seeds-ask-a-question"]',
       'button:has-text("Ask a question")',
       'button:has-text("Real Assist")',
@@ -305,7 +329,44 @@ async function runRealtorRealAssist(page, promptText, resetFirst = true) {
       if (await el.isVisible({ timeout: 2500 }).catch(() => false)) {
         await el.scrollIntoViewIfNeeded().catch(() => {});
         await el.click({ timeout: 3000 }).catch(() => {});
-        break;
+        await page.waitForTimeout(800);
+        if (await chatInput.isVisible({ timeout: 1500 }).catch(() => false)) break;
+      }
+    }
+  }
+
+  // Check immediately if RealAssist drawer is locked behind Log in
+  const loginGateBtn = page.locator('button:has-text("Log in")').first();
+  const hasNuke = await page.locator('[data-testid="chat-nuke-button"]').first().isVisible({ timeout: 800 }).catch(() => false);
+  if (hasNuke && !(await chatInput.isVisible({ timeout: 1200 }).catch(() => false))) {
+    if (resetFirst) {
+      const nuke = page.locator('[data-testid="chat-nuke-button"]').first();
+      if (await nuke.isEnabled({ timeout: 500 }).catch(() => false)) {
+        await nuke.click({ timeout: 2000 }).catch(() => {});
+        await page.waitForTimeout(700);
+        const confirmDel = page.locator('[data-testid="reset-modal-confirm"]').first();
+        if (await confirmDel.isVisible({ timeout: 1000 }).catch(() => false)) {
+          await confirmDel.click({ timeout: 2000 }).catch(() => {});
+          await page.waitForTimeout(900);
+        }
+      }
+    }
+    if (!(await chatInput.isVisible({ timeout: 1200 }).catch(() => false)) && (await loginGateBtn.isVisible({ timeout: 500 }).catch(() => false))) {
+      return { invoked: false, reason: 'auth_wall_login_required' };
+    }
+  }
+
+  if (await chatInput.isVisible({ timeout: 800 }).catch(() => false)) {
+    if (resetFirst) {
+      const nuke = page.locator('[data-testid="chat-nuke-button"]').first();
+      if ((await nuke.isVisible({ timeout: 800 }).catch(() => false)) && (await nuke.isEnabled({ timeout: 500 }).catch(() => false))) {
+        await nuke.click({ timeout: 2000 }).catch(() => {});
+        await page.waitForTimeout(800);
+        const confirmDel = page.locator('[data-testid="reset-modal-confirm"]').first();
+        if (await confirmDel.isVisible({ timeout: 1000 }).catch(() => false)) {
+          await confirmDel.click({ timeout: 2000 }).catch(() => {});
+          await page.waitForTimeout(800);
+        }
       }
     }
   }
@@ -313,21 +374,46 @@ async function runRealtorRealAssist(page, promptText, resetFirst = true) {
   // RealAssist widget takes ~3-8s to initialize after click
   const ready = await chatInput.waitFor({ state: 'visible', timeout: 14000 }).then(() => true).catch(() => false);
   if (!ready) {
+    if (await loginGateBtn.isVisible({ timeout: 500 }).catch(() => false)) {
+      return { invoked: false, reason: 'auth_wall_login_required' };
+    }
     return { invoked: false, reason: 'realassist_window_did_not_open' };
   }
 
+  await chatInput.click({ timeout: 2000 }).catch(() => {});
   await chatInput.fill(promptText);
+  await page.waitForTimeout(200);
   await chatInput.press('Enter');
+  await page.waitForTimeout(500);
+  // Fallback submit if input still retains prompt text
+  const stillHasText = await chatInput.inputValue().catch(() => '');
+  if (stillHasText && stillHasText.trim() === promptText.trim()) {
+    const sendBtn = page.locator('[data-testid*="send" i], button[aria-label*="send" i], button[type="submit"]').last();
+    if (await sendBtn.isVisible({ timeout: 1000 }).catch(() => false)) {
+      await sendBtn.click({ timeout: 2000 }).catch(() => {});
+    }
+  }
 
   // Wait for RealAssist to finish streaming response + Highlights cards
   await page.waitForTimeout(3000);
-  const stopBtn = page.locator('button:has-text("Stop")').first();
-  for (let i = 0; i < 24; i++) {
+  const stopBtn = page.locator('button:has-text("Stop"), button[aria-label*="stop" i]').first();
+  for (let i = 0; i < 32; i++) {
     const stopping = await stopBtn.isVisible({ timeout: 400 }).catch(() => false);
     if (!stopping) break;
     await page.waitForTimeout(750);
   }
   await page.waitForTimeout(1500);
+  // Expand or scroll Highlights into view so grounded screenshot shows cards + full answer
+  const expandBtn = page.locator('[data-testid="chat-expand-button"]').first();
+  if (await expandBtn.isVisible({ timeout: 600 }).catch(() => false)) {
+    const label = (await expandBtn.getAttribute('aria-label').catch(() => '')) || '';
+    if (/expand/i.test(label)) {
+      await expandBtn.click({ timeout: 1500 }).catch(() => {});
+      await page.waitForTimeout(600);
+    }
+  }
+  await page.locator('text=Highlights').last().scrollIntoViewIfNeeded().catch(() => {});
+  await page.waitForTimeout(500);
   return { invoked: true, selector: '#chat-input' };
 }
 
@@ -403,19 +489,19 @@ function attachHarCollector(page) {
 }
 
 async function waitForGroundedRender(page, platKey) {
-  const deadline = Date.now() + 8000;
+  const deadline = Date.now() + 22000;
   while (Date.now() < deadline) {
     const ready = await page
       .evaluate((plat) => {
         const txt = (document.body?.innerText || '').trim();
         if (txt.length < 250) return false;
-        if (plat === 'realtor' && /working on it/i.test(txt.slice(-300))) return false;
+        if (plat === 'realtor' && /(working on it|searching for|thinking\.\.\.)/i.test(txt.slice(-600))) return false;
         if (plat === 'redfin' && /checking out/i.test(txt.slice(-250))) return false;
         return true;
       }, platKey)
       .catch(() => false);
     if (ready) break;
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(900);
   }
   await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
 }
@@ -518,9 +604,21 @@ async function resetSession(platKey, clearProfile = true) {
     try {
       if (s.page && !s.page.isClosed()) {
         await s.page
-          .evaluate(() => {
+          .evaluate(async () => {
             try { localStorage.clear(); } catch {}
             try { sessionStorage.clear(); } catch {}
+            try {
+              if (window.caches) {
+                for (const k of await caches.keys()) await caches.delete(k);
+              }
+            } catch {}
+            try {
+              if (window.indexedDB && indexedDB.databases) {
+                for (const db of await indexedDB.databases()) {
+                  if (db.name) indexedDB.deleteDatabase(db.name);
+                }
+              }
+            } catch {}
           })
           .catch(() => {});
       }
@@ -642,11 +740,16 @@ export async function runRealEstateGoal(callerUrl, { keepAlive = false } = {}) {
   ];
   const execPath = chromeCandidates.find((p) => fs.existsSync(p));
 
-  const platforms = [
+  const allPlatforms = [
     { key: 'realtor', label: 'Realtor.com (Real Assist)', url: 'https://www.realtor.com/' },
     { key: 'zillow', label: 'Zillow', url: 'https://www.zillow.com/' },
     { key: 'redfin', label: 'Redfin', url: 'https://www.redfin.com/' },
   ];
+  const platFilter = (process.env.EVAL_PLATFORMS || '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  const platforms = platFilter.length > 0 ? allPlatforms.filter((p) => platFilter.includes(p.key)) : allPlatforms;
 
   const platformSummaries = {};
 
@@ -733,6 +836,10 @@ export async function runRealEstateGoal(callerUrl, { keepAlive = false } = {}) {
                 listingsCount: snap?.listings?.length ?? 0,
                 landedUrl: snap?.currentUrl || '',
               });
+              if (agentRun && !agentRun.invoked && agentRun.reason === 'auth_wall_login_required') {
+                unableReason = 'auth_wall_login_required';
+                break;
+              }
               const midBlocked = checkUnableReason(httpStatus, snap?.title, snap?.bodyText, snap?.listings?.length ?? 0, snap?.currentUrl);
               if (midBlocked) {
                 unableReason = midBlocked;
@@ -746,6 +853,9 @@ export async function runRealEstateGoal(callerUrl, { keepAlive = false } = {}) {
           const extracted = await extractAgentOutput(page, plat.key).catch(() => initial);
           if (!unableReason) {
             unableReason = checkUnableReason(httpStatus, extracted.title, extracted.bodyText, extracted.listings.length, extracted.currentUrl);
+          }
+          if (!unableReason && (httpStatus === 429 || httpStatus === 403) && extracted.fullBodyLen > 400) {
+            httpStatus = 200;
           }
 
           // If auth wall / block appeared right after invoking agent on attempt 1, clear cookies & retry cleanly once
@@ -922,5 +1032,7 @@ export async function runRealEstateGoal(callerUrl, { keepAlive = false } = {}) {
   };
 
   fs.writeFileSync(path.join(resultsDir, 'results.json'), JSON.stringify(output, null, 2));
-  console.log(`[${goalSpec.id}] #1 ${output.winnerLabel} | Outcomes: R=${platformSummaries.realtor.outcome} Z=${platformSummaries.zillow.outcome} RF=${platformSummaries.redfin.outcome}`);
+  console.log(
+    `[${goalSpec.id}] #1 ${output.winnerLabel} | Outcomes: R=${platformSummaries.realtor?.outcome || 'SKIP'} Z=${platformSummaries.zillow?.outcome || 'SKIP'} RF=${platformSummaries.redfin?.outcome || 'SKIP'}`
+  );
 }
