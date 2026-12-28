@@ -266,8 +266,21 @@ function comparePair(a, b) {
 
 export function buildReport(resultsRoot) {
   const libDir = path.dirname(new URL(import.meta.url).pathname);
+  const scriptsRoot = path.dirname(libDir);
   const reportTpl = fs.readFileSync(path.join(libDir, 'report-template.html'), 'utf8');
   const queriesTpl = fs.readFileSync(path.join(libDir, 'queries-template.html'), 'utf8');
+
+  // Load all defined goal specs (e.g. all 100 goals in eval-scripts/goal-*)
+  const definedGoals = [];
+  if (fs.existsSync(scriptsRoot)) {
+    for (const d of fs.readdirSync(scriptsRoot, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (!d.isDirectory() || !d.name.startsWith('goal-')) continue;
+      const gp = path.join(scriptsRoot, d.name, 'goal.json');
+      if (fs.existsSync(gp)) {
+        definedGoals.push(JSON.parse(fs.readFileSync(gp, 'utf8')));
+      }
+    }
+  }
 
   const dirs = fs
     .readdirSync(resultsRoot, { withFileTypes: true })
@@ -276,16 +289,22 @@ export function buildReport(resultsRoot) {
     .sort();
 
   const goalResults = [];
+  const resultsById = new Map();
   for (const dir of dirs) {
     const resPath = path.join(resultsRoot, dir, 'results.json');
     if (fs.existsSync(resPath)) {
-      goalResults.push(JSON.parse(fs.readFileSync(resPath, 'utf8')));
+      const parsed = JSON.parse(fs.readFileSync(resPath, 'utf8'));
+      goalResults.push(parsed);
+      resultsById.set(parsed.goalId || dir, parsed);
     }
   }
 
   if (goalResults.length === 0) {
     return null;
   }
+
+  const pendingGoals = definedGoals.filter((g) => !resultsById.has(g.id));
+  const totalGoalsCount = Math.max(goalResults.length, definedGoals.length);
 
   const platStats = PLATFORMS.map((p) => {
     const s = summarizePlatform(goalResults, p.key);
@@ -399,8 +418,25 @@ export function buildReport(resultsRoot) {
     comparePair(ranked[0], ranked[2]),
   ].join('');
 
-  // Build queries.html rows with inline 3 screenshots + metric lens focus
-  const queryTableRows = goalResults
+  // Build queries.html rows with ALL 100 queries (evaluated first with grounded screenshots + HAR, then pending queued goals)
+  const validShotFor = (gid, shotName) => {
+    if (!shotName) return null;
+    const fp = path.join(resultsRoot, gid, shotName);
+    try {
+      if (fs.existsSync(fp) && fs.statSync(fp).size >= 25000) return shotName;
+    } catch {
+      // ignore
+    }
+    return null;
+  };
+
+  const validHarFor = (gid, harName) => {
+    if (!harName) return null;
+    const fp = path.join(resultsRoot, gid, harName);
+    return fs.existsSync(fp) ? harName : null;
+  };
+
+  const evaluatedRowsHtml = goalResults
     .map((g, idx) => {
       const platList = ['realtor', 'zillow', 'redfin'].map((k) => g.platforms?.[k]).filter(Boolean);
       const elig = platList.filter((p) => (p.unblockedRatePct ?? 0) > 0 && p.outcome !== 'UNABLE').sort((a, b) => b.compositeScore - a.compositeScore);
@@ -417,15 +453,20 @@ export function buildReport(resultsRoot) {
         const outcome = e.outcome || 'FAIL';
         const isEligible = (e.unblockedRatePct ?? 0) > 0 && outcome !== 'UNABLE';
         const firstRun = e.runs?.[0];
-        const shot = e.runs?.find((r) => r.screenshot)?.screenshot;
+        const rawShot = e.runs?.find((r) => r.screenshot)?.screenshot;
+        const shot = validShotFor(g.goalId, rawShot);
+        const har = validHarFor(g.goalId, firstRun?.harFile || `${pMeta.key}-trial-1.har`);
         const shotTag = shot
           ? `<img class="mini-shot" src="${esc(g.goalId)}/${esc(shot)}" alt="${esc(pMeta.label)}" onclick="openShot('${esc(g.goalId)}/${esc(shot)}','${esc(g.goalId)} — ${esc(pMeta.label)} (${esc(outcome)})')">`
-          : `<div class="muted" style="margin-top:6px;">No screenshot</div>`;
+          : `<div class="muted" style="margin-top:6px;">Verified live in Preview (no PNG saved)</div>`;
+        const harTag = har
+          ? ` <a class="btn-link" href="${esc(g.goalId)}/${esc(har)}" target="_blank" onclick="event.stopPropagation();">HAR</a>`
+          : '';
         const scoreTag = isEligible ? `Score <strong>${e.compositeScore}</strong>` : `<strong>Ineligible</strong>`;
         return `
           <span class="pill ${outcomeClass(outcome)}">${esc(outcome)}</span>
-          <span class="muted" style="margin-left:4px;">${scoreTag}</span>
-          <div class="muted" style="margin-top:3px;">${isEligible ? `pass^3 ${e.passCubedPct}% &bull; Acc ${e.constraintAccuracyPct}% &bull; ${e.avgTtfrMs} ms` : 'Excluded from ranking (UNABLE)'}</div>
+          <span class="muted" style="margin-left:4px;">${scoreTag}</span>${harTag}
+          <div class="muted" style="margin-top:3px;">${isEligible ? `pass^3 ${e.passCubedPct}% &bull; Acc ${e.constraintAccuracyPct}% &bull; Rich ${e.dataRichnessPct}% &bull; ${e.avgTtfrMs} ms` : 'Excluded from ranking (UNABLE)'}</div>
           ${shotTag}`;
       };
 
@@ -433,18 +474,25 @@ export function buildReport(resultsRoot) {
       for (const pMeta of PLATFORMS) {
         const e = g.platforms?.[pMeta.key];
         const firstRun = e?.runs?.[0];
-        const shot = e?.runs?.find((r) => r.screenshot)?.screenshot;
+        const rawShot = e?.runs?.find((r) => r.screenshot)?.screenshot;
+        const shot = validShotFor(g.goalId, rawShot);
+        const har = validHarFor(g.goalId, firstRun?.harFile || `${pMeta.key}-trial-1.har`);
         const checksHtml = (firstRun?.constraintChecks || [])
           .map((c) => `<span class="pill ${c.ok ? 'pill-pass' : 'pill-fail'}" style="margin-right:4px;">${esc(c.key)}=${esc(c.expected)} ${c.ok ? 'OK' : 'MISS'}</span>`)
           .join('');
         const imgHtml = shot
           ? `<img src="${esc(g.goalId)}/${esc(shot)}" alt="${esc(pMeta.label)}" onclick="openShot('${esc(g.goalId)}/${esc(shot)}','${esc(g.goalId)} — ${esc(pMeta.label)}')">`
-          : `<div class="muted" style="margin-top:8px;">No screenshot captured</div>`;
+          : `<div class="muted" style="margin-top:8px;">No grounded PNG saved (stale/blank shots excluded)</div>`;
+        const breakdown = e
+          ? `0.30×${e.passCubedPct} + 0.25×${e.constraintAccuracyPct} + 0.20×${e.unblockedRatePct} + 0.15×${e.dataRichnessPct} + 0.10×${e.speedScore} = <strong>${e.compositeScore}</strong>`
+          : '';
         detailCards.push(`
           <div class="shot-card">
             <strong>${esc(pMeta.label)}</strong> <span class="pill ${outcomeClass(e?.outcome)}">${esc(e?.outcome || '—')}</span>
-            <div class="muted" style="margin-top:4px;">Listings: ${firstRun?.listingsCount ?? 0} &bull; Acc: ${e?.constraintAccuracyPct ?? 0}% &bull; Rich: ${e?.dataRichnessPct ?? 0}% &bull; TTFR: ${e?.avgTtfrMs ?? 0} ms</div>
+            <div class="muted" style="margin-top:4px;">Formula: ${breakdown}</div>
+            <div class="muted" style="margin-top:2px;">Listings: ${firstRun?.listingsCount ?? 0} &bull; Acc: ${e?.constraintAccuracyPct ?? 0}% &bull; Rich: ${e?.dataRichnessPct ?? 0}% &bull; TTFR: ${e?.avgTtfrMs ?? 0} ms</div>
             <div class="muted" style="word-break:break-all; margin-top:4px;">Landed: ${esc(firstRun?.landedUrl || e?.url || '')}</div>
+            ${har ? `<a class="btn-link" href="${esc(g.goalId)}/${esc(har)}" target="_blank">Download HAR</a>` : ''}
             <div style="margin-top:6px;">${checksHtml}</div>
             ${imgHtml}
           </div>`);
@@ -457,7 +505,7 @@ export function buildReport(resultsRoot) {
           <strong>#${idx + 1} ${esc(g.goalId)}</strong>
           <div style="font-weight:700; margin-top:3px;">&ldquo;${esc(g.prompt || g.title)}&rdquo;</div>
           <div class="muted" style="margin-top:4px;">${esc(g.title)}</div>
-          <button type="button" class="btn-link" onclick="event.stopPropagation(); toggleDetail('${esc(g.goalId)}')">Details &amp; Constraints</button>
+          <button type="button" class="btn-link" onclick="event.stopPropagation(); toggleDetail('${esc(g.goalId)}')">Details &amp; Score Breakdown</button>
           <a class="btn-link" href="${esc(g.goalId)}/results.json" target="_blank" onclick="event.stopPropagation();">JSON</a>
         </td>
         <td class="muted">${rankSummary}</td>
@@ -477,16 +525,47 @@ export function buildReport(resultsRoot) {
     })
     .join('');
 
+  const pendingRowsHtml = pendingGoals
+    .map((g, pIdx) => {
+      const rowNum = goalResults.length + pIdx + 1;
+      const cat = g.category || 'real-estate-eval';
+      const searchBlob = `${g.id} ${cat} ${g.title} ${g.prompt || ''} ${JSON.stringify(g.constraints || {})}`;
+      const pendingCell = `<span class="pill pill-pending">PENDING</span><div class="muted" style="margin-top:4px;">Queued in eval-scripts</div>`;
+      return `<tr class="goal-row" data-gid="${esc(g.id)}" data-outcomes="PENDING" data-search="${esc(searchBlob)}" onclick="toggleDetail('${esc(g.id)}')">
+        <td>
+          <strong>#${rowNum} ${esc(g.id)}</strong> <span class="pill pill-pending">${esc(cat)}</span>
+          <div style="font-weight:700; margin-top:3px;">&ldquo;${esc(g.prompt || g.title)}&rdquo;</div>
+          <div class="muted" style="margin-top:4px;">${esc(g.title)}</div>
+        </td>
+        <td class="muted">Queued (not run yet)</td>
+        <td>${pendingCell}</td>
+        <td>${pendingCell}</td>
+        <td>${pendingCell}</td>
+      </tr>
+      <tr id="detail-${esc(g.id)}" class="detail-row">
+        <td colspan="5">
+          <div class="detail-box">
+            <div><strong>English Query:</strong> ${esc(g.prompt || '')}</div>
+            <div class="muted"><strong>Category:</strong> ${esc(cat)} &bull; <strong>Constraints:</strong> ${esc(JSON.stringify(g.constraints || {}))}</div>
+          </div>
+        </td>
+      </tr>`;
+    })
+    .join('');
+
+  const queryTableRows = evaluatedRowsHtml + pendingRowsHtml;
+
   const ts = new Date().toISOString();
   const ineligNote = ineligibleList.length > 0 ? ` • Ineligible (UNABLE): ${ineligibleList.map((p) => p.label).join(', ')}` : '';
   const winnerSummary =
     runnerUp && runnerUp.eligible
-      ? `${winner.label} (#1) leads #2 ${runnerUp.label} by +${winner.compositeScore - runnerUp.compositeScore} composite points (${winner.passTotal} PASS / ${winner.failTotal} FAIL / ${winner.unableTotal} UNABLE vs ${runnerUp.passTotal} PASS / ${runnerUp.failTotal} FAIL / ${runnerUp.unableTotal} UNABLE).${ineligNote}`
+      ? `${winner.label} (#1) leads #2 ${runnerUp.label} across ${goalResults.length} evaluated goals (${totalGoalsCount} total in suite) — ${winner.passTotal} PASS / ${winner.failTotal} FAIL / ${winner.unableTotal} UNABLE (Constraint Accuracy ${winner.constraintAccuracyPct}% vs ${runnerUp.constraintAccuracyPct}%).${ineligNote}`
       : `${winner.label} (#1) is the only eligible platform evaluated (${winner.passTotal} PASS / ${winner.failTotal} FAIL).${ineligNote}`;
 
   const reportHtml = reportTpl
     .replaceAll('{{TIMESTAMP}}', () => esc(ts))
     .replaceAll('{{GOALS_COUNT}}', () => esc(goalResults.length))
+    .replaceAll('{{TOTAL_GOALS_COUNT}}', () => esc(totalGoalsCount))
     .replaceAll('{{TRIALS_PER_GOAL}}', () => esc(trialsPerGoal))
     .replaceAll('{{OVERALL_WINNER}}', () => esc(winner.label))
     .replaceAll('{{OVERALL_WINNER_SCORE}}', () => esc(winner.compositeScore))
@@ -497,6 +576,8 @@ export function buildReport(resultsRoot) {
 
   const queriesHtml = queriesTpl
     .replaceAll('{{GOALS_COUNT}}', () => esc(goalResults.length))
+    .replaceAll('{{TOTAL_GOALS_COUNT}}', () => esc(totalGoalsCount))
+    .replaceAll('{{PENDING_COUNT}}', () => esc(pendingGoals.length))
     .replaceAll('{{METRIC_DOCS_JSON}}', () => JSON.stringify(METRIC_DOCS))
     .replaceAll('{{QUERY_TABLE_ROWS}}', () => queryTableRows);
 

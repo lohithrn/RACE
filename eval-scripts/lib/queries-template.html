@@ -156,6 +156,7 @@
     .pill-pass { background: var(--green-soft); color: var(--green); }
     .pill-fail { background: var(--apple-red-tint); color: var(--apple-red-ink); border: 1px solid var(--apple-red-border); }
     .pill-unable { background: var(--amber-soft); color: var(--amber); }
+    .pill-pending { background: var(--stone); color: var(--ink-soft); border: 1px solid var(--border); }
 
     table {
       width: 100%;
@@ -267,11 +268,11 @@
       <div>
         <div class="eyebrow">RACE Query &amp; Screenshot Trace</div>
         <h1>English Queries &amp; 3-Platform Screenshots</h1>
-        <div class="topbar-sub">Click any query row or screenshot thumbnail to inspect constraints, landed URL, and raw evidence &bull; Goals: {{GOALS_COUNT}}</div>
+        <div class="topbar-sub">Click any query row or screenshot thumbnail to inspect constraints, score formula, HAR logs, and raw evidence &bull; {{GOALS_COUNT}} Evaluated / {{TOTAL_GOALS_COUNT}} Unique Queries</div>
       </div>
       <nav class="nav-tabs">
         <a class="nav-tab" href="report.html">Benchmarks Overview</a>
-        <a class="nav-tab active" href="queries.html">English Queries &amp; 3-Screenshot Table ({{GOALS_COUNT}})</a>
+        <a class="nav-tab active" href="queries.html">English Queries ({{GOALS_COUNT}} Evaluated / {{TOTAL_GOALS_COUNT}} Total)</a>
       </nav>
     </div>
   </header>
@@ -291,10 +292,12 @@
     <div class="explorer-bar">
       <input id="qSearch" class="search-input" type="search" placeholder="Search 100+ English queries, goal IDs, constraints, or URLs...">
       <div class="filter-btns">
-        <button class="fbtn active" data-filter="ALL">All ({{GOALS_COUNT}})</button>
+        <button class="fbtn active" data-filter="ALL">All ({{TOTAL_GOALS_COUNT}})</button>
+        <button class="fbtn" data-filter="EVALUATED">Evaluated ({{GOALS_COUNT}})</button>
         <button class="fbtn" data-filter="PASS">PASS</button>
         <button class="fbtn" data-filter="FAIL">FAIL</button>
         <button class="fbtn" data-filter="UNABLE">UNABLE</button>
+        <button class="fbtn" data-filter="PENDING">Pending ({{PENDING_COUNT}})</button>
       </div>
     </div>
 
@@ -371,7 +374,10 @@
         const text = (row.dataset.search || '').toLowerCase();
         const outcomes = row.dataset.outcomes || '';
         const matchQ = !q || text.includes(q);
-        const matchF = activeFilter === 'ALL' || outcomes.includes(activeFilter);
+        const matchF =
+          activeFilter === 'ALL' ||
+          (activeFilter === 'EVALUATED' && !outcomes.includes('PENDING')) ||
+          outcomes.includes(activeFilter);
         const show = matchQ && matchF;
         row.style.display = show ? '' : 'none';
         const det = document.getElementById('detail-' + gid);
@@ -403,7 +409,7 @@
       if (q) document.getElementById('qSearch').value = q;
 
       const flt = (params.get('filter') || 'ALL').toUpperCase();
-      if (['ALL', 'PASS', 'FAIL', 'UNABLE'].includes(flt)) {
+      if (['ALL', 'EVALUATED', 'PASS', 'FAIL', 'UNABLE', 'PENDING'].includes(flt)) {
         activeFilter = flt;
         document.querySelectorAll('.fbtn').forEach((b) => b.classList.toggle('active', b.dataset.filter === flt));
       }

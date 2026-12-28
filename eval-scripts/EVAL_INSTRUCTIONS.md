@@ -36,3 +36,6 @@ This evaluation is executed by an **AI agent** using live accessibility elements
 8. **Ranking Eligibility Rule:**
    - Only platforms with **`Evaluable Rate > 0%`** (`PASS` or `FAIL` runs) are **eligible** for capability ranking (`#1`, `#2`, ...).
    - Platforms with `0%` evaluable runs (`100% UNABLE`) must be shown explicitly as **`INELIGIBLE FOR RANKING (UNABLE)`** — never assigned a `#3` rank or fake composite score.
+9. **Grounded Screenshots & HAR Network Logs:**
+   - Never save or keep a screenshot taken over a blank box (`< 30KB`), loading spinner, or `"Press & Hold"` CAPTCHA next to a `PASS`/`FAIL` badge. Ground that results (`listings > 0` or final AI reply) finished rendering first.
+   - Always record a `.har` network trace (`<platform>-trial-<n>.har`) alongside each screenshot so network behavior can be audited from `queries.html`.

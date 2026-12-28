@@ -287,26 +287,111 @@ async function runZillowAgent(page, promptText) {
   return { invoked: true, selector: 'homepage_semantic_search' };
 }
 
+function attachHarCollector(page) {
+  const entries = [];
+  const startTimes = new WeakMap();
+  const onReq = (req) => {
+    startTimes.set(req, Date.now());
+  };
+  const onRes = async (res) => {
+    try {
+      const req = res.request();
+      const startedMs = startTimes.get(req) || Date.now();
+      entries.push({
+        startedDateTime: new Date(startedMs).toISOString(),
+        time: Math.max(0, Date.now() - startedMs),
+        request: {
+          method: req.method(),
+          url: req.url(),
+          httpVersion: 'HTTP/1.1',
+          headers: Object.entries(req.headers() || {}).map(([name, value]) => ({ name, value })),
+          queryString: [],
+          headersSize: -1,
+          bodySize: -1,
+        },
+        response: {
+          status: res.status(),
+          statusText: res.statusText() || '',
+          httpVersion: 'HTTP/1.1',
+          headers: Object.entries(res.headers() || {}).map(([name, value]) => ({ name, value })),
+          content: { size: -1, mimeType: res.headers()['content-type'] || '' },
+          redirectURL: '',
+          headersSize: -1,
+          bodySize: -1,
+        },
+        cache: {},
+        timings: { send: 0, wait: Math.max(0, Date.now() - startedMs), receive: 0 },
+      });
+    } catch {
+      // ignore closed target
+    }
+  };
+  page.on('request', onReq);
+  page.on('response', onRes);
+  return {
+    saveAndDetach(harPath) {
+      page.off('request', onReq);
+      page.off('response', onRes);
+      const har = {
+        log: {
+          version: '1.2',
+          creator: { name: 'RACE Real Estate Eval', version: '1.0' },
+          entries,
+        },
+      };
+      fs.writeFileSync(harPath, JSON.stringify(har, null, 2), 'utf8');
+      return entries.length;
+    },
+  };
+}
+
+async function waitForGroundedRender(page, platKey) {
+  const deadline = Date.now() + 8000;
+  while (Date.now() < deadline) {
+    const ready = await page
+      .evaluate((plat) => {
+        const txt = (document.body?.innerText || '').trim();
+        if (txt.length < 250) return false;
+        if (plat === 'realtor' && /working on it/i.test(txt.slice(-300))) return false;
+        if (plat === 'redfin' && /checking out/i.test(txt.slice(-250))) return false;
+        return true;
+      }, platKey)
+      .catch(() => false);
+    if (ready) break;
+    await page.waitForTimeout(800);
+  }
+  await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
+}
+
 async function runRedfinAgent(page, promptText) {
   // Dismiss cookie consent if blocking hero search
   await page.locator('#onetrust-accept-btn-handler').first().click({ timeout: 1500 }).catch(() => {});
-  const inp = page.locator('input#search-box-input[placeholder*="School" i]').first();
-  const visible = await inp.isVisible({ timeout: 4000 }).catch(() => false);
-  if (visible) {
-    await inp.click({ timeout: 2000 }).catch(() => {});
-    await inp.fill(promptText);
-    await inp.press('Enter');
-    await page.waitForTimeout(5000);
-  }
+  // Step 1: Enter city/location name first if not already on a city results page with Ask
   const askBtn = page.locator('[data-testid="companion-entry-toggle"], button:has-text("Ask")').first();
-  if (await askBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
-    await askBtn.click({ timeout: 3000 }).catch(() => {});
-    const compInput = page.locator('[data-testid="companion-input"]').first();
-    if (await compInput.isVisible({ timeout: 5000 }).catch(() => false)) {
-      await compInput.fill(promptText);
-      await compInput.press('Enter');
-      await page.waitForTimeout(6000);
-      return { invoked: true, selector: '[data-testid="companion-input"]' };
+  if (!(await askBtn.isVisible({ timeout: 2000 }).catch(() => false))) {
+    const locMatch = promptText.match(/\b(?:in|near)\s+([A-Z][a-zA-Z\s]+,\s*[A-Z]{2})\b/);
+    const cityTerm = locMatch ? locMatch[1] : promptText;
+    const inp = page.locator('input#search-box-input').first();
+    if (await inp.isVisible({ timeout: 4000 }).catch(() => false)) {
+      await inp.click({ timeout: 2000 }).catch(() => {});
+      await inp.fill(cityTerm);
+      await page.locator('button[data-rf-test-name="searchButton"], button[aria-label*="submit" i]').first().click({ timeout: 2500 }).catch(() => inp.press('Enter'));
+      await page.waitForTimeout(4500);
+    }
+  }
+  // Step 2: Open Ask Redfin drawer & type into textarea[data-testid="companion-input"] (never outer DIV)
+  if (await askBtn.isVisible({ timeout: 4000 }).catch(() => false)) {
+    const compTextarea = page.locator('textarea[data-testid="companion-input"]').first();
+    if (!(await compTextarea.isVisible({ timeout: 800 }).catch(() => false))) {
+      await askBtn.click({ timeout: 3000 }).catch(() => {});
+    }
+    if (await compTextarea.isVisible({ timeout: 5000 }).catch(() => false)) {
+      await compTextarea.click({ timeout: 2000 }).catch(() => {});
+      await compTextarea.fill(promptText);
+      const sendBtn = page.locator('[data-testid="companion-send-button"]').first();
+      await sendBtn.click({ timeout: 3000 }).catch(() => compTextarea.press('Enter'));
+      await page.waitForTimeout(7000);
+      return { invoked: true, selector: 'textarea[data-testid="companion-input"]' };
     }
   }
   return { invoked: false, reason: 'redfin_ask_ai_not_available_or_navigated' };
@@ -480,12 +565,15 @@ export async function runRealEstateGoal(callerUrl, { keepAlive = false } = {}) {
       const started = Date.now();
       let ttfrMs = null;
       let shotFile = `${plat.key}-trial-${t}.png`;
+      let harFile = `${plat.key}-trial-${t}.har`;
       let humanAssisted = false;
       let humanWaitMs = 0;
+      let harCollector = null;
 
       try {
         const session = await acquireSession(chromium, plat.key, cdpUrl, execPath, headless);
         const page = session.page;
+        harCollector = attachHarCollector(page);
 
         // Reuse the open session: for Realtor, stay on homepage & reset RealAssist via trash icon if already there
         const alreadyOnHome = page.url().startsWith(plat.url) && plat.key === 'realtor';
@@ -522,14 +610,24 @@ export async function runRealEstateGoal(callerUrl, { keepAlive = false } = {}) {
         }
         ttfrMs = Date.now() - started;
 
+        await waitForGroundedRender(page, plat.key);
         const extracted = await extractAgentOutput(page, plat.key).catch(() => initial);
         if (!unableReason) {
           unableReason = checkUnableReason(httpStatus, extracted.title, extracted.bodyText, extracted.listings.length);
         }
 
-        await page.screenshot({ path: path.join(resultsDir, shotFile), fullPage: false }).catch(() => {
+        const shotPath = path.join(resultsDir, shotFile);
+        await page.screenshot({ path: shotPath, fullPage: false }).catch(() => {
           shotFile = null;
         });
+        if (shotFile && fs.existsSync(shotPath) && fs.statSync(shotPath).size < 30000 && !unableReason) {
+          unableReason = 'blank_screenshot_under_30kb';
+        }
+        try {
+          harCollector.saveAndDetach(path.join(resultsDir, harFile));
+        } catch {
+          harFile = null;
+        }
 
         const latencyMs = Date.now() - started;
         const constraintEval = evaluateConstraints(
@@ -572,6 +670,7 @@ export async function runRealEstateGoal(callerUrl, { keepAlive = false } = {}) {
           constraintChecks: constraintEval.checks,
           dataRichnessPct: richnessPct,
           screenshot: shotFile,
+          harFile,
           sampleListings: extracted.listings.slice(0, 3),
           pageTitle: extracted.title,
         });
