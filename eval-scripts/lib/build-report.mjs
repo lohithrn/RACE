@@ -436,7 +436,19 @@ export function buildReport(resultsRoot) {
     return fs.existsSync(fp) ? harName : null;
   };
 
-  const evaluatedRowsHtml = goalResults
+  // Sort evaluated goals so Realtor.com failures/unables appear right at the top, ordered by competitor advantage
+  const sortedGoalResults = [...goalResults].sort((a, b) => {
+    const rankWeight = (g) => {
+      const rOut = g.platforms?.realtor?.outcome || 'PASS';
+      const rFailRank = rOut === 'FAIL' ? 2 : rOut === 'UNABLE' ? 1 : 0;
+      const rScore = g.platforms?.realtor?.compositeScore ?? 0;
+      const bestOther = Math.max(g.platforms?.redfin?.compositeScore ?? 0, g.platforms?.zillow?.compositeScore ?? 0);
+      return rFailRank * 1000 + (bestOther - rScore);
+    };
+    return rankWeight(b) - rankWeight(a) || String(a.goalId).localeCompare(String(b.goalId));
+  });
+
+  const evaluatedRowsHtml = sortedGoalResults
     .map((g, idx) => {
       const platList = ['realtor', 'zillow', 'redfin'].map((k) => g.platforms?.[k]).filter(Boolean);
       const elig = platList.filter((p) => (p.unblockedRatePct ?? 0) > 0 && p.outcome !== 'UNABLE').sort((a, b) => b.compositeScore - a.compositeScore);

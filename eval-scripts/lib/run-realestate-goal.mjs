@@ -420,11 +420,11 @@ async function runRedfinAgent(page, promptText) {
   if (!(await askBtn.isVisible({ timeout: 2000 }).catch(() => false))) {
     const locMatch = promptText.match(/\b(?:in|near)\s+([A-Z][a-zA-Z\s]+,\s*[A-Z]{2})\b/);
     const cityTerm = locMatch ? locMatch[1] : promptText;
-    const inp = page.locator('input#search-box-input').first();
-    if (await inp.isVisible({ timeout: 4000 }).catch(() => false)) {
-      await inp.click({ timeout: 2000 }).catch(() => {});
-      await inp.fill(cityTerm);
-      await page.locator('button[data-rf-test-name="searchButton"], button[aria-label*="submit" i]').first().click({ timeout: 2500 }).catch(() => inp.press('Enter'));
+    const inp = page.locator('input#search-box-input:visible, input[placeholder*="Address, School" i]:visible, input[type="search"]:visible').first();
+    if (await inp.isVisible({ timeout: 5000 }).catch(() => false)) {
+      await inp.click({ timeout: 2500 }).catch(() => {});
+      await inp.fill(cityTerm, { timeout: 8000 });
+      await page.locator('button[data-rf-test-name="searchButton"]:visible, button[aria-label*="submit" i]:visible').first().click({ timeout: 3000 }).catch(() => inp.press('Enter'));
       await page.waitForTimeout(4500);
     }
   }
@@ -624,8 +624,10 @@ export async function runRealEstateGoal(callerUrl, { keepAlive = false } = {}) {
         const page = session.page;
         harCollector = attachHarCollector(page);
 
-        // Reuse the open session: for Realtor, stay on homepage & reset RealAssist via trash icon if already there
-        const alreadyOnHome = page.url().startsWith(plat.url) && plat.key === 'realtor';
+        // Reuse the open session: keep Realtor & Redfin open on-site so Ask/RealAssist drawers stay alive across goals
+        const alreadyOnHome =
+          (plat.key === 'realtor' && page.url().startsWith('https://www.realtor.com/')) ||
+          (plat.key === 'redfin' && page.url().startsWith('https://www.redfin.com/'));
         let httpStatus = 200;
         if (!alreadyOnHome) {
           const resp = await page.goto(plat.url, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => null);
