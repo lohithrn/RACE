@@ -590,18 +590,24 @@ export function buildReport(resultsRoot) {
 
   const ts = new Date().toISOString();
   const ineligNote = ineligibleList.length > 0 ? ` • Ineligible (UNABLE): ${ineligibleList.map((p) => p.label).join(', ')}` : '';
-  const winnerSummary =
-    runnerUp && runnerUp.eligible
-      ? `${winner.label} (#1) leads #2 ${runnerUp.label} across ${goalResults.length} evaluated goals (${totalGoalsCount} total in suite) — ${winner.passTotal} PASS / ${winner.failTotal} FAIL / ${winner.unableTotal} UNABLE (Constraint Accuracy ${winner.constraintAccuracyPct}% vs ${runnerUp.constraintAccuracyPct}%).${ineligNote}`
-      : `${winner.label} (#1) is the only eligible platform evaluated (${winner.passTotal} PASS / ${winner.failTotal} FAIL).${ineligNote}`;
+  const isComplete = pendingGoals.length === 0 && goalResults.length >= totalGoalsCount;
+  const winnerHeading = isComplete
+    ? `${winner.label}`
+    : `IN PROGRESS (${goalResults.length} / ${totalGoalsCount} Done)`;
+  const winnerScoreDisplay = isComplete ? winner.compositeScore : 'PENDING';
+  const winnerSummary = !isComplete
+    ? `Final benchmark results are withheld until all ${pendingGoals.length} pending goals finish (${goalResults.length} of ${totalGoalsCount} evaluated so far).`
+    : runnerUp && runnerUp.eligible
+    ? `${winner.label} (#1) leads #2 ${runnerUp.label} across all ${goalResults.length} evaluated goals — ${winner.passTotal} PASS / ${winner.failTotal} FAIL / ${winner.unableTotal} UNABLE (Constraint Accuracy ${winner.constraintAccuracyPct}% vs ${runnerUp.constraintAccuracyPct}%).${ineligNote}`
+    : `${winner.label} (#1) is the only eligible platform evaluated (${winner.passTotal} PASS / ${winner.failTotal} FAIL).${ineligNote}`;
 
   const reportHtml = reportTpl
     .replaceAll('{{TIMESTAMP}}', () => esc(ts))
     .replaceAll('{{GOALS_COUNT}}', () => esc(goalResults.length))
     .replaceAll('{{TOTAL_GOALS_COUNT}}', () => esc(totalGoalsCount))
     .replaceAll('{{TRIALS_PER_GOAL}}', () => esc(trialsPerGoal))
-    .replaceAll('{{OVERALL_WINNER}}', () => esc(winner.label))
-    .replaceAll('{{OVERALL_WINNER_SCORE}}', () => esc(winner.compositeScore))
+    .replaceAll('{{OVERALL_WINNER}}', () => esc(winnerHeading))
+    .replaceAll('{{OVERALL_WINNER_SCORE}}', () => esc(winnerScoreDisplay))
     .replaceAll('{{WINNER_SUMMARY_TEXT}}', () => esc(winnerSummary))
     .replaceAll('{{PLATFORM_CARDS}}', () => platformCards)
     .replaceAll('{{BENCHMARK_SECTIONS}}', () => benchmarkSections)
