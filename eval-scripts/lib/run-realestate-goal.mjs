@@ -428,12 +428,13 @@ async function runRedfinAgent(page, promptText) {
   if (!(await askBtn.isVisible({ timeout: 2000 }).catch(() => false))) {
     const locMatch = promptText.match(/\b(?:in|near)\s+([A-Z][a-zA-Z\s]+,\s*[A-Z]{2})\b/);
     const cityTerm = locMatch ? locMatch[1] : promptText;
-    const inp = page.locator('input[placeholder*="Address, School" i]:visible, input#search-box-input:visible').first();
+    const inp = page.locator('input[placeholder*="Address, School" i]:visible, input#search-box-input:visible').last();
     if (await inp.isVisible({ timeout: 5000 }).catch(() => false)) {
-      await inp.click({ timeout: 2500 }).catch(() => {});
-      await inp.fill(cityTerm, { timeout: 8000 });
-      await page.waitForTimeout(800);
-      await inp.press('Enter').catch(() => {});
+      await inp.click({ timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(300);
+      await page.keyboard.type(cityTerm, { delay: 30 }).catch(() => {});
+      await page.waitForTimeout(900);
+      await page.keyboard.press('Enter').catch(() => {});
       await page.waitForTimeout(4500);
     }
   }
@@ -523,6 +524,7 @@ async function resetSession(platKey, clearProfile = true) {
     }
   }
   if (clearProfile) {
+    await new Promise((r) => setTimeout(r, 400));
     try {
       const base = fs.existsSync('/home/dev/.cache') ? '/home/dev/.cache/race-eval-browser' : '/tmp/race-eval-browser';
       fs.rmSync(path.join(base, platKey), { recursive: true, force: true });
