@@ -14,5 +14,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "I am a first-time buyer with a 660 credit score and 3.5% down in Dallas, TX. Should I use an FHA loan or a conventional loan?",
+    "How much cash to close and minimum credit score would I need for that loan?"
+  ]
 }

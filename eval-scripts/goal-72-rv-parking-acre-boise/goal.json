@@ -15,5 +15,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find 3-bedroom homes on at least 1 acre in Boise, ID under $650,000 with RV parking and no HOA",
+    "Check estimated monthly mortgage payment with 10% down on the best match"
+  ]
 }

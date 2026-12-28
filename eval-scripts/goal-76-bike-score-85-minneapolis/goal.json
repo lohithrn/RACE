@@ -14,5 +14,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find 2-bedroom homes in Minneapolis, MN under $425,000 with a Bike Score of 85 or higher and garage",
+    "Check estimated monthly mortgage payment with 10% down on the best match"
+  ]
 }

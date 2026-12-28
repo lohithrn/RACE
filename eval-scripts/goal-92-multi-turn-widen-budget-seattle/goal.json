@@ -13,5 +13,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Search 2-bedroom condos in downtown Seattle under $400,000 with parking; if fewer than 5 results appear, widen to Capitol Hill and South Lake Union",
+    "Check estimated monthly mortgage payment with 10% down on the best match"
+  ]
 }

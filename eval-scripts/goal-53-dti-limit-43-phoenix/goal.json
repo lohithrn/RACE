@@ -13,5 +13,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "How is debt-to-income ratio (DTI) calculated if I earn $95,000/year with a $450 car loan and want to buy in Phoenix, AZ?",
+    "How much cash to close and minimum credit score would I need for that loan?"
+  ]
 }

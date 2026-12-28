@@ -14,5 +14,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "What is the maximum seller credit toward closing costs allowed on a conventional 5% down loan in Las Vegas, NV?",
+    "How much cash to close and minimum credit score would I need for that loan?"
+  ]
 }

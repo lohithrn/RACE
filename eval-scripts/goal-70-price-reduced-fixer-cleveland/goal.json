@@ -14,5 +14,10 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find price-reduced 3-bedroom homes in Cleveland, OH under $225,000 with a basement and garage",
+    "Show only listings still active with 2+ bathrooms",
+    "Sort or pick the lowest estimated monthly mortgage option with 10% down"
+  ]
 }

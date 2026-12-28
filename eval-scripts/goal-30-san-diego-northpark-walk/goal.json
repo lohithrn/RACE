@@ -18,5 +18,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find 2-bedroom condos in San Diego, CA under $650,000",
+    "Filter those to Walk Score 80+ and HOA under $400/month"
+  ]
 }

@@ -14,5 +14,8 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find 4-bedroom homes on a cul-de-sac in Raleigh, NC under $600,000 with a home office"
+  ]
 }

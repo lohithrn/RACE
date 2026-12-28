@@ -18,5 +18,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find 2-bedroom condos in Pittsburgh, PA under $360,000",
+    "Filter those to Walk Score 80+ and HOA under $300/month"
+  ]
 }

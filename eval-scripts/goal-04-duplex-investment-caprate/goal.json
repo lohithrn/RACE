@@ -1,18 +1,24 @@
 {
   "id": "goal-04-duplex-investment-caprate",
-  "title": "Multi-family duplex/triplex under $600k (Columbus OH)",
-  "prompt": "Find multi-family duplex or triplex investment properties under $600k in Columbus, OH",
+  "title": "Denver 2bd Walkable Condo + Mortgage Payment Check (2-Step Flow)",
+  "prompt": "Find a 2-bedroom condo in Denver, CO under $475,000 and estimate the monthly payment with 10% down and PMI",
   "constraints": {
-    "maxPrice": 600000,
+    "minBeds": 2,
+    "maxPrice": 475000,
+    "propertyType": "condo",
     "keywords": [
-      "multi",
-      "duplex",
-      "unit"
+      "PMI",
+      "monthly"
     ]
   },
   "urls": {
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "category": "mortgage-multistep",
+  "steps": [
+    "Find 2-bedroom condos in Denver, CO under $475,000",
+    "Estimate the monthly mortgage payment with 10% down including PMI and HOA"
+  ]
 }

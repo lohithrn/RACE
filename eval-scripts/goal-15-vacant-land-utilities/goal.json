@@ -14,5 +14,10 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find buildable residential land 2+ acres near Bend, OR",
+    "Show only listings still active with 2+ bathrooms",
+    "Sort or pick the lowest estimated monthly mortgage option with 10% down"
+  ]
 }

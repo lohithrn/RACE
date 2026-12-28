@@ -12,5 +12,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "When does using an escalation clause in a bidding war help a buyer, and what cap/proof terms should protect me?",
+    "Check estimated monthly mortgage payment with 10% down on the best match"
+  ]
 }

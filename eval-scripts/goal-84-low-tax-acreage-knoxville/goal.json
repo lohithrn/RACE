@@ -14,5 +14,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find 3-bedroom homes on at least 2 acres near Knoxville, TN under $450,000 with a workshop or barn",
+    "Check estimated monthly mortgage payment with 10% down on the best match"
+  ]
 }

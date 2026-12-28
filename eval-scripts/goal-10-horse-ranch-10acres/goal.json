@@ -15,5 +15,10 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find horse/ranch homes on 10+ acres near Lexington, KY",
+    "Show only listings still active with 2+ bathrooms",
+    "Sort or pick the lowest estimated monthly mortgage option with 10% down"
+  ]
 }

@@ -277,14 +277,21 @@ async function extractAgentOutput(page, platform) {
   }, platform);
 }
 
-async function runRealtorRealAssist(page, promptText) {
-  // Strictly use RealAssist AI window — reset existing conversation with trash icon if already open
+async function runRealtorRealAssist(page, promptText, resetFirst = true) {
+  // Strictly use RealAssist AI window — reset existing conversation with trash icon only on Step 1
   const chatInput = page.locator('#chat-input').first();
   if (await chatInput.isVisible({ timeout: 800 }).catch(() => false)) {
-    const nuke = page.locator('[data-testid="chat-nuke-button"]').first();
-    if (await nuke.isVisible({ timeout: 800 }).catch(() => false)) {
-      await nuke.click({ timeout: 2000 }).catch(() => {});
-      await page.waitForTimeout(800);
+    if (resetFirst) {
+      const nuke = page.locator('[data-testid="chat-nuke-button"]').first();
+      if (await nuke.isVisible({ timeout: 800 }).catch(() => false)) {
+        await nuke.click({ timeout: 2000 }).catch(() => {});
+        await page.waitForTimeout(800);
+        const confirmDel = page.locator('[data-testid="reset-modal-confirm"]').first();
+        if (await confirmDel.isVisible({ timeout: 1000 }).catch(() => false)) {
+          await confirmDel.click({ timeout: 2000 }).catch(() => {});
+          await page.waitForTimeout(800);
+        }
+      }
     }
   } else {
     const openSelectors = [
@@ -325,11 +332,12 @@ async function runRealtorRealAssist(page, promptText) {
 }
 
 async function runZillowAgent(page, promptText) {
-  const inp = page.locator('input[placeholder*="address, neighborhood" i], input[type="text"]:visible').first();
+  const inp = page.locator('input[placeholder*="address, neighborhood" i]:visible, input[placeholder*="Address" i]:visible, input[type="text"]:visible').first();
   const visible = await inp.isVisible({ timeout: 5000 }).catch(() => false);
   if (!visible) {
     return { invoked: false, reason: 'zillow_search_input_not_visible' };
   }
+  await inp.click({ timeout: 2000 }).catch(() => {});
   await inp.fill(promptText);
   await inp.press('Enter');
   await page.waitForTimeout(5500);
@@ -420,11 +428,12 @@ async function runRedfinAgent(page, promptText) {
   if (!(await askBtn.isVisible({ timeout: 2000 }).catch(() => false))) {
     const locMatch = promptText.match(/\b(?:in|near)\s+([A-Z][a-zA-Z\s]+,\s*[A-Z]{2})\b/);
     const cityTerm = locMatch ? locMatch[1] : promptText;
-    const inp = page.locator('input#search-box-input:visible, input[placeholder*="Address, School" i]:visible, input[type="search"]:visible').first();
+    const inp = page.locator('input[placeholder*="Address, School" i]:visible, input#search-box-input:visible').first();
     if (await inp.isVisible({ timeout: 5000 }).catch(() => false)) {
       await inp.click({ timeout: 2500 }).catch(() => {});
       await inp.fill(cityTerm, { timeout: 8000 });
-      await page.locator('button[data-rf-test-name="searchButton"]:visible, button[aria-label*="submit" i]:visible').first().click({ timeout: 3000 }).catch(() => inp.press('Enter'));
+      await page.waitForTimeout(800);
+      await inp.press('Enter').catch(() => {});
       await page.waitForTimeout(4500);
     }
   }
@@ -495,19 +504,31 @@ async function acquireSession(chromium, platKey, cdpUrl, execPath, headless) {
   return session;
 }
 
-async function resetSession(platKey) {
+async function resetSession(platKey, clearProfile = true) {
   const s = SESSION_POOL.get(platKey);
   SESSION_POOL.delete(platKey);
-  if (!s) return;
-  try {
-    if (s.cdpBrowser) {
-      if (s.page && !s.page.isClosed()) await s.page.close().catch(() => {});
-      await s.cdpBrowser.close().catch(() => {});
-    } else if (s.context) {
-      await s.context.close().catch(() => {});
+  if (s) {
+    try {
+      if (s.context) {
+        await s.context.clearCookies().catch(() => {});
+      }
+      if (s.cdpBrowser) {
+        if (s.page && !s.page.isClosed()) await s.page.close().catch(() => {});
+        await s.cdpBrowser.close().catch(() => {});
+      } else if (s.context) {
+        await s.context.close().catch(() => {});
+      }
+    } catch {
+      // ignore
     }
-  } catch {
-    // ignore
+  }
+  if (clearProfile) {
+    try {
+      const base = fs.existsSync('/home/dev/.cache') ? '/home/dev/.cache/race-eval-browser' : '/tmp/race-eval-browser';
+      fs.rmSync(path.join(base, platKey), { recursive: true, force: true });
+    } catch {
+      // ignore
+    }
   }
 }
 
@@ -546,8 +567,15 @@ async function waitForHumanUnblock(page, plat, unableReason, resultsRoot, humanW
       await page.waitForTimeout(2000);
       const extracted = await extractAgentOutput(page, plat.key).catch(() => null);
       if (!extracted) continue;
-      const stillBlocked = checkUnableReason(200, extracted.title, extracted.bodyText, extracted.listings.length);
-      if (!stillBlocked && (extracted.listings.length > 0 || extracted.fullBodyLen >= 250)) {
+      const stillBlocked = checkUnableReason(200, extracted.title, extracted.bodyText, extracted.listings.length, extracted.currentUrl);
+      const readySel =
+        plat.key === 'realtor'
+          ? '[data-testid="realassist-seeds-ask-a-question"], #chat-input, [data-testid="freeTypeInput"]'
+          : plat.key === 'zillow'
+          ? 'input[placeholder*="Address" i], article[data-test="property-card"], [data-testid="home-rec-card-anchor-0"]'
+          : 'input[placeholder*="Address, School" i], [data-testid="companion-entry-toggle"], textarea[data-testid="companion-input"]';
+      const hasRealUi = await page.locator(readySel).first().isVisible({ timeout: 500 }).catch(() => false);
+      if (!stillBlocked && hasRealUi) {
         console.log(`[HUMAN_WAIT] ${plat.label} unblocked by human after ${Math.round((Date.now() - waitStarted) / 1000)}s!`);
         return { unblocked: true, humanAssisted: true, humanWaitMs: Date.now() - waitStarted };
       }
@@ -611,150 +639,202 @@ export async function runRealEstateGoal(callerUrl, { keepAlive = false } = {}) {
     let humanWaitTimedOutForPlatform = false;
 
     for (let t = 1; t <= trials; t++) {
-      const started = Date.now();
-      let ttfrMs = null;
-      let shotFile = `${plat.key}-trial-${t}.png`;
-      let harFile = `${plat.key}-trial-${t}.har`;
-      let humanAssisted = false;
-      let humanWaitMs = 0;
-      let harCollector = null;
+      let recordedRun = null;
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        const started = Date.now();
+        let ttfrMs = null;
+        let shotFile = `${plat.key}-trial-${t}.png`;
+        let harFile = `${plat.key}-trial-${t}.har`;
+        let humanAssisted = false;
+        let humanWaitMs = 0;
+        let harCollector = null;
 
-      try {
-        const session = await acquireSession(chromium, plat.key, cdpUrl, execPath, headless);
-        const page = session.page;
-        harCollector = attachHarCollector(page);
-
-        // Reuse the open session: keep Realtor & Redfin open on-site so Ask/RealAssist drawers stay alive across goals
-        const alreadyOnHome =
-          (plat.key === 'realtor' && page.url().startsWith('https://www.realtor.com/')) ||
-          (plat.key === 'redfin' && page.url().startsWith('https://www.redfin.com/'));
-        let httpStatus = 200;
-        if (!alreadyOnHome) {
-          const resp = await page.goto(plat.url, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => null);
-          httpStatus = resp ? resp.status() : null;
-          await page.waitForTimeout(2500);
-        }
-
-        let initial = await extractAgentOutput(page, plat.key);
-        let unableReason = checkUnableReason(httpStatus, initial.title, initial.bodyText, initial.fullBodyLen > 400 ? 1 : 0, initial.currentUrl);
-
-        if (unableReason && waitForHuman && !humanWaitTimedOutForPlatform) {
-          const waitRes = await waitForHumanUnblock(page, plat, unableReason, resultsRoot, humanWaitSec);
-          humanWaitMs = waitRes.humanWaitMs;
-          if (waitRes.unblocked) {
-            humanAssisted = true;
-            unableReason = null;
-          } else {
-            humanWaitTimedOutForPlatform = true;
-          }
-        }
-
-        let agentRun = null;
-        if (!unableReason) {
-          if (plat.key === 'realtor') {
-            agentRun = await runRealtorRealAssist(page, promptUsed);
-          } else if (plat.key === 'zillow') {
-            agentRun = await runZillowAgent(page, promptUsed);
-          } else if (plat.key === 'redfin') {
-            agentRun = await runRedfinAgent(page, promptUsed);
-          }
-        }
-        ttfrMs = Date.now() - started;
-
-        await waitForGroundedRender(page, plat.key);
-        const extracted = await extractAgentOutput(page, plat.key).catch(() => initial);
-        if (!unableReason) {
-          unableReason = checkUnableReason(httpStatus, extracted.title, extracted.bodyText, extracted.listings.length, extracted.currentUrl);
-        }
-
-        const shotPath = path.join(resultsDir, shotFile);
-        await page.screenshot({ path: shotPath, fullPage: false }).catch(() => {
-          shotFile = null;
-        });
-        if (shotFile && fs.existsSync(shotPath) && fs.statSync(shotPath).size < 30000 && !unableReason) {
-          unableReason = 'blank_screenshot_under_30kb';
-        }
         try {
-          harCollector.saveAndDetach(path.join(resultsDir, harFile));
-        } catch {
-          harFile = null;
+          const session = await acquireSession(chromium, plat.key, cdpUrl, execPath, headless);
+          const page = session.page;
+          harCollector = attachHarCollector(page);
+
+          // Reuse the open session: keep Realtor & Redfin open on-site so Ask/RealAssist drawers stay alive across goals
+          const alreadyOnHome =
+            (plat.key === 'realtor' && page.url().startsWith('https://www.realtor.com/')) ||
+            (plat.key === 'redfin' && page.url().startsWith('https://www.redfin.com/'));
+          let httpStatus = 200;
+          if (!alreadyOnHome) {
+            const resp = await page.goto(plat.url, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => null);
+            httpStatus = resp ? resp.status() : null;
+            await page.waitForTimeout(2500);
+          }
+
+          let initial = await extractAgentOutput(page, plat.key);
+          let unableReason = checkUnableReason(httpStatus, initial.title, initial.bodyText, initial.fullBodyLen > 400 ? 1 : 0, initial.currentUrl);
+
+          // On first attempt, if blocked/auth-locked, clear cookies/profile and retry cleanly before waiting for human
+          if (unableReason && attempt === 1) {
+            console.log(`[RETRY] ${plat.label} hit ${unableReason} — clearing session cookies & retrying once...`);
+            try { harCollector.saveAndDetach(path.join(resultsDir, harFile)); } catch {}
+            await resetSession(plat.key, true);
+            continue;
+          }
+
+          if (unableReason && waitForHuman && !humanWaitTimedOutForPlatform) {
+            const waitRes = await waitForHumanUnblock(page, plat, unableReason, resultsRoot, humanWaitSec);
+            humanWaitMs = waitRes.humanWaitMs;
+            if (waitRes.unblocked) {
+              humanAssisted = true;
+              unableReason = null;
+              httpStatus = 200;
+            } else {
+              humanWaitTimedOutForPlatform = true;
+            }
+          }
+
+          const steps =
+            !promptOverride && Array.isArray(goalSpec.steps) && goalSpec.steps.length > 0
+              ? goalSpec.steps.slice(0, 3)
+              : [promptUsed];
+          const stepsLog = [];
+          let agentRun = null;
+
+          if (!unableReason) {
+            for (let sIdx = 0; sIdx < steps.length; sIdx++) {
+              const stepPrompt = steps[sIdx];
+              const stepStarted = Date.now();
+              if (plat.key === 'realtor') {
+                agentRun = await runRealtorRealAssist(page, stepPrompt, sIdx === 0);
+              } else if (plat.key === 'zillow') {
+                agentRun = await runZillowAgent(page, stepPrompt);
+              } else if (plat.key === 'redfin') {
+                agentRun = await runRedfinAgent(page, stepPrompt);
+              }
+              if (ttfrMs === null) ttfrMs = Date.now() - started;
+              await waitForGroundedRender(page, plat.key);
+              const snap = await extractAgentOutput(page, plat.key).catch(() => null);
+              stepsLog.push({
+                step: sIdx + 1,
+                prompt: stepPrompt,
+                durationMs: Date.now() - stepStarted,
+                invoked: Boolean(agentRun?.invoked),
+                listingsCount: snap?.listings?.length ?? 0,
+                landedUrl: snap?.currentUrl || '',
+              });
+              const midBlocked = checkUnableReason(httpStatus, snap?.title, snap?.bodyText, snap?.listings?.length ?? 0, snap?.currentUrl);
+              if (midBlocked) {
+                unableReason = midBlocked;
+                break;
+              }
+            }
+          }
+          if (ttfrMs === null) ttfrMs = Date.now() - started;
+
+          await waitForGroundedRender(page, plat.key);
+          const extracted = await extractAgentOutput(page, plat.key).catch(() => initial);
+          if (!unableReason) {
+            unableReason = checkUnableReason(httpStatus, extracted.title, extracted.bodyText, extracted.listings.length, extracted.currentUrl);
+          }
+
+          // If auth wall / block appeared right after invoking agent on attempt 1, clear cookies & retry cleanly once
+          if (unableReason && attempt === 1) {
+            console.log(`[RETRY] ${plat.label} hit ${unableReason} post-submit — clearing session cookies & retrying once...`);
+            try { harCollector.saveAndDetach(path.join(resultsDir, harFile)); } catch {}
+            await resetSession(plat.key, true);
+            continue;
+          }
+
+          const shotPath = path.join(resultsDir, shotFile);
+          await page.screenshot({ path: shotPath, fullPage: false }).catch(() => {
+            shotFile = null;
+          });
+          if (shotFile && fs.existsSync(shotPath) && fs.statSync(shotPath).size < 30000 && !unableReason) {
+            unableReason = 'blank_screenshot_under_30kb';
+          }
+          try {
+            harCollector.saveAndDetach(path.join(resultsDir, harFile));
+          } catch {
+            harFile = null;
+          }
+
+          const latencyMs = Date.now() - started;
+          const constraintEval = evaluateConstraints(
+            extracted.listings,
+            extracted.bodyText,
+            goalSpec.constraints,
+            extracted.currentUrl,
+            plat.key
+          );
+          const richnessPct = calcRichness(extracted.listings);
+
+          const isAdvisoryOnly = !goalSpec.constraints?.minBeds && !goalSpec.constraints?.maxPrice;
+          const refusedAnswer = /can.?t give a reliable explanation|no options are currently available|without the right verified guidance/i.test(extracted.bodyText || '');
+
+          let status;
+          if (unableReason) {
+            status = 'UNABLE';
+          } else if (agentRun && !agentRun.invoked) {
+            status = 'FAIL';
+          } else if (refusedAnswer) {
+            status = 'FAIL';
+          } else if (isAdvisoryOnly && (extracted.bodyText || '').trim().length >= 250 && constraintEval.accuracyPct >= 75) {
+            status = 'PASS';
+          } else if (extracted.listings.length > 0 && constraintEval.accuracyPct >= 75) {
+            status = 'PASS';
+          } else {
+            status = 'FAIL';
+          }
+
+          recordedRun = {
+            trial: t,
+            status,
+            passed: status === 'PASS',
+            unblocked: status !== 'UNABLE',
+            humanAssisted,
+            humanWaitMs,
+            httpStatus,
+            unableReason,
+            agentRun,
+            stepsExecuted: stepsLog,
+            landedUrl: extracted.currentUrl,
+            ttfrMs,
+            latencyMs,
+            listingsCount: extracted.listings.length,
+            constraintAccuracyPct: constraintEval.accuracyPct,
+            constraintChecks: constraintEval.checks,
+            dataRichnessPct: richnessPct,
+            screenshot: shotFile,
+            harFile,
+            sampleListings: extracted.listings.slice(0, 3),
+            pageTitle: extracted.title,
+          };
+          // Clear & reset session cleanly after completing each goal (1-3 steps)
+          await resetSession(plat.key, true);
+          break;
+        } catch (err) {
+          await resetSession(plat.key, true);
+          if (attempt === 1) {
+            console.log(`[RETRY] ${plat.label} runtime error (${String(err.message || err).slice(0, 80)}) — retrying once...`);
+            continue;
+          }
+          const latencyMs = Date.now() - started;
+          recordedRun = {
+            trial: t,
+            status: 'UNABLE',
+            passed: false,
+            unblocked: false,
+            humanAssisted,
+            humanWaitMs,
+            httpStatus: null,
+            unableReason: `runtime_error:${String(err.message || err).slice(0, 120)}`,
+            ttfrMs: ttfrMs || latencyMs,
+            latencyMs,
+            listingsCount: 0,
+            constraintAccuracyPct: 0,
+            constraintChecks: [],
+            dataRichnessPct: 0,
+            screenshot: null,
+            sampleListings: [],
+          };
         }
-
-        const latencyMs = Date.now() - started;
-        const constraintEval = evaluateConstraints(
-          extracted.listings,
-          extracted.bodyText,
-          goalSpec.constraints,
-          extracted.currentUrl,
-          plat.key
-        );
-        const richnessPct = calcRichness(extracted.listings);
-
-        const isAdvisoryOnly = !goalSpec.constraints?.minBeds && !goalSpec.constraints?.maxPrice;
-        const refusedAnswer = /can.?t give a reliable explanation|no options are currently available|without the right verified guidance/i.test(extracted.bodyText || '');
-
-        let status;
-        if (unableReason) {
-          status = 'UNABLE';
-          // Only spin a fresh session if the current session failed/blocked
-          await resetSession(plat.key);
-        } else if (agentRun && !agentRun.invoked) {
-          status = 'FAIL';
-        } else if (refusedAnswer) {
-          status = 'FAIL';
-        } else if (isAdvisoryOnly && (extracted.bodyText || '').trim().length >= 250 && constraintEval.accuracyPct >= 75) {
-          status = 'PASS';
-        } else if (extracted.listings.length > 0 && constraintEval.accuracyPct >= 75) {
-          status = 'PASS';
-        } else {
-          status = 'FAIL';
-        }
-
-        trialRuns.push({
-          trial: t,
-          status,
-          passed: status === 'PASS',
-          unblocked: status !== 'UNABLE',
-          humanAssisted,
-          humanWaitMs,
-          httpStatus,
-          unableReason,
-          agentRun,
-          landedUrl: extracted.currentUrl,
-          ttfrMs,
-          latencyMs,
-          listingsCount: extracted.listings.length,
-          constraintAccuracyPct: constraintEval.accuracyPct,
-          constraintChecks: constraintEval.checks,
-          dataRichnessPct: richnessPct,
-          screenshot: shotFile,
-          harFile,
-          sampleListings: extracted.listings.slice(0, 3),
-          pageTitle: extracted.title,
-        });
-      } catch (err) {
-        await resetSession(plat.key);
-        const latencyMs = Date.now() - started;
-        trialRuns.push({
-          trial: t,
-          status: 'UNABLE',
-          passed: false,
-          unblocked: false,
-          humanAssisted,
-          humanWaitMs,
-          httpStatus: null,
-          unableReason: `runtime_error:${String(err.message || err).slice(0, 120)}`,
-          ttfrMs: ttfrMs || latencyMs,
-          latencyMs,
-          listingsCount: 0,
-          constraintAccuracyPct: 0,
-          constraintChecks: [],
-          dataRichnessPct: 0,
-          screenshot: null,
-          sampleListings: [],
-          pageTitle: '',
-        });
       }
+      if (recordedRun) trialRuns.push(recordedRun);
     }
 
     const passCount = trialRuns.filter((r) => r.status === 'PASS').length;

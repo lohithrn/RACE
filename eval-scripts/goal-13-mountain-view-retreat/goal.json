@@ -15,5 +15,8 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find 3+ bedroom mountain-view homes on 1+ acre near Asheville, NC"
+  ]
 }

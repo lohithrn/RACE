@@ -13,5 +13,8 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Which areas outside Nashville, TN qualify for 0% down USDA rural development loans for homes under $375,000?"
+  ]
 }

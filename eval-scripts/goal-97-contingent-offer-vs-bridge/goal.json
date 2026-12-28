@@ -13,5 +13,8 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Should a move-up buyer make an offer contingent on selling their current home or use a HELOC/bridge loan?"
+  ]
 }

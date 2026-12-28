@@ -13,5 +13,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find 2+ bedroom condos in walkable downtown Seattle, WA",
+    "Check estimated monthly mortgage payment with 10% down on the best match"
+  ]
 }

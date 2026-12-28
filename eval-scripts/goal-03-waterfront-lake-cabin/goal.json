@@ -1,18 +1,25 @@
 {
   "id": "goal-03-waterfront-lake-cabin",
-  "title": "Waterfront 3+ bed lake cabin (Lake Tahoe / Truckee CA)",
-  "prompt": "Find 3+ bedroom waterfront or lake-access homes near Truckee, CA",
+  "title": "Dallas 3bd / 4ba Lowest Monthly Mortgage (3-Step Flow)",
+  "prompt": "Find the lowest estimated monthly mortgage payment on a 3-bedroom, 4-bathroom single-family house in Dallas, TX",
   "constraints": {
     "minBeds": 3,
+    "minBaths": 4,
+    "propertyType": "house",
     "keywords": [
-      "lake",
-      "waterfront",
-      "bed"
+      "mortgage",
+      "monthly"
     ]
   },
   "urls": {
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "category": "mortgage-multistep",
+  "steps": [
+    "Find 3-bedroom single-family houses in Dallas, TX",
+    "Narrow those down to homes with 4 or more bathrooms",
+    "Which of these has the lowest estimated monthly mortgage payment with 20% down?"
+  ]
 }

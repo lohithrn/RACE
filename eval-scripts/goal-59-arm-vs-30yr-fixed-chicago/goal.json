@@ -13,5 +13,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Should a first-time buyer planning to move in 5 years choose a 7/6 ARM or a 30-year fixed mortgage in Chicago, IL?",
+    "How much cash to close and minimum credit score would I need for that loan?"
+  ]
 }

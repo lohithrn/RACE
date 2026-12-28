@@ -14,5 +14,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "If a home in Miami, FL is in FEMA Flood Zone AE, how does flood insurance get priced and escrowed?",
+    "Check estimated monthly mortgage payment with 10% down on the best match"
+  ]
 }

@@ -15,5 +15,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find single-story 3-bedroom homes in Mesa, AZ under $500,000 with no HOA and a 2-car garage",
+    "Check estimated monthly mortgage payment with 10% down on the best match"
+  ]
 }

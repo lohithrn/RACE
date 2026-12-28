@@ -15,5 +15,10 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find 3-bedroom homes in Reno, NV under $575,000 with mountain views, 3-car garage, and no HOA",
+    "Show only listings still active with 2+ bathrooms",
+    "Sort or pick the lowest estimated monthly mortgage option with 10% down"
+  ]
 }

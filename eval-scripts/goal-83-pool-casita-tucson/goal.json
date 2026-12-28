@@ -15,5 +15,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find 3-bedroom homes in Tucson, AZ under $500,000 with a pool, casita/guest suite, and mountain views",
+    "Check estimated monthly mortgage payment with 10% down on the best match"
+  ]
 }

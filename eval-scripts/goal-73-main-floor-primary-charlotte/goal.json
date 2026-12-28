@@ -14,5 +14,8 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find 3-bedroom homes in Charlotte, NC under $525,000 with a main-floor primary bedroom and screened porch"
+  ]
 }

@@ -15,5 +15,10 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find 3-bedroom modern townhomes in Seattle, WA under $825,000 with rooftop deck, mini-split AC, and Walk Score 80+",
+    "Show only listings still active with 2+ bathrooms",
+    "Sort or pick the lowest estimated monthly mortgage option with 10% down"
+  ]
 }

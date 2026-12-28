@@ -13,5 +13,8 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find 3-bedroom homes in Austin, TX under $550,000, then refine to single-story homes with a 2-car garage and no HOA"
+  ]
 }

@@ -14,5 +14,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find 2-to-4 unit multi-family duplex properties in Milwaukee, WI under $360,000 with separate utilities for house hacking",
+    "Check estimated monthly mortgage payment with 10% down on the best match"
+  ]
 }

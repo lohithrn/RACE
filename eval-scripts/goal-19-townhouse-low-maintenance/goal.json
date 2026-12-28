@@ -14,5 +14,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find 3+ bedroom townhomes with garage under $500,000 in Denver, CO",
+    "Check estimated monthly mortgage payment with 10% down on the best match"
+  ]
 }

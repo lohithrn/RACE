@@ -14,5 +14,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "If my max monthly housing payment is $3,200/month with 10% down, what 3-bedroom homes can I afford in Denver, CO?",
+    "How much cash to close and minimum credit score would I need for that loan?"
+  ]
 }

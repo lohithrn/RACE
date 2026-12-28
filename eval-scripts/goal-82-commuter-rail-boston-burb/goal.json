@@ -14,5 +14,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find 3-bedroom homes near commuter rail in Waltham, MA under $775,000 with off-street parking and yard",
+    "Check estimated monthly mortgage payment with 10% down on the best match"
+  ]
 }

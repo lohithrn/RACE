@@ -15,5 +15,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find 3-bedroom homes in San Diego, CA under $950,000 with owned solar panels and an EV charger",
+    "Check estimated monthly mortgage payment with 10% down on the best match"
+  ]
 }

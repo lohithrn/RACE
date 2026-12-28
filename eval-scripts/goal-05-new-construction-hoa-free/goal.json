@@ -1,17 +1,24 @@
 {
   "id": "goal-05-new-construction-hoa-free",
-  "title": "New construction 4-bed with no HOA (Raleigh NC)",
-  "prompt": "Find new construction 4+ bedroom homes with no HOA fees in Raleigh, NC",
+  "title": "Tampa FHA 3.5% Down 3bd Home + Closing Cash (2-Step Flow)",
+  "prompt": "Find 3-bedroom single-family homes in Tampa, FL under $380,000 with no HOA and calculate cash needed for 3.5% FHA down + closing costs",
   "constraints": {
-    "minBeds": 4,
+    "minBeds": 3,
+    "maxPrice": 380000,
+    "maxHoa": 0,
     "keywords": [
-      "new",
-      "bed"
+      "FHA",
+      "closing"
     ]
   },
   "urls": {
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "category": "mortgage-multistep",
+  "steps": [
+    "Find 3-bedroom single-family homes in Tampa, FL under $380,000 with no HOA",
+    "How much cash do I need for 3.5% FHA down payment plus closing costs?"
+  ]
 }

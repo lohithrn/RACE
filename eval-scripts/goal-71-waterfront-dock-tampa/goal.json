@@ -15,5 +15,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find 3-bedroom waterfront homes in Tampa, FL under $850,000 with a private boat dock and pool",
+    "Check estimated monthly mortgage payment with 10% down on the best match"
+  ]
 }

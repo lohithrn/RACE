@@ -436,6 +436,20 @@ export function buildReport(resultsRoot) {
     return fs.existsSync(fp) ? harName : null;
   };
 
+  const definedById = new Map(definedGoals.map((g) => [g.id, g]));
+  const firstRunStepsCount = (g) => {
+    const spec = definedById.get(g.goalId);
+    if (spec?.steps?.length) return spec.steps.length;
+    const executed = g.platforms?.redfin?.runs?.[0]?.stepsExecuted || g.platforms?.realtor?.runs?.[0]?.stepsExecuted;
+    return executed?.length || 1;
+  };
+  const stepsSummaryHtml = (gid, executedSteps) => {
+    const spec = definedById.get(gid);
+    const list = executedSteps?.length ? executedSteps.map((s) => s.prompt) : spec?.steps || [];
+    if (!list || list.length <= 1) return '';
+    return `<div class="muted" style="margin-top:6px;"><strong>Multi-Step Flow (${list.length} steps):</strong><ol style="margin:4px 0 0 18px; padding:0;">${list.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></div>`;
+  };
+
   // Sort evaluated goals so Realtor.com failures/unables appear right at the top, ordered by competitor advantage
   const sortedGoalResults = [...goalResults].sort((a, b) => {
     const rankWeight = (g) => {
@@ -511,10 +525,14 @@ export function buildReport(resultsRoot) {
       }
 
       const searchBlob = `${g.goalId} ${g.title} ${g.prompt || ''} ${JSON.stringify(g.constraints || {})}`;
+      const stepsBadge =
+        firstRunStepsCount(g) > 1
+          ? ` <span class="pill pill-pending">${firstRunStepsCount(g)} steps</span>`
+          : '';
 
       return `<tr class="goal-row" data-gid="${esc(g.goalId)}" data-outcomes="${esc(outcomesAll)}" data-search="${esc(searchBlob)}" onclick="toggleDetail('${esc(g.goalId)}')">
         <td>
-          <strong>#${idx + 1} ${esc(g.goalId)}</strong>
+          <strong>#${idx + 1} ${esc(g.goalId)}</strong>${stepsBadge}
           <div style="font-weight:700; margin-top:3px;">&ldquo;${esc(g.prompt || g.title)}&rdquo;</div>
           <div class="muted" style="margin-top:4px;">${esc(g.title)}</div>
           <button type="button" class="btn-link" onclick="event.stopPropagation(); toggleDetail('${esc(g.goalId)}')">Details &amp; Score Breakdown</button>
@@ -528,8 +546,9 @@ export function buildReport(resultsRoot) {
       <tr id="detail-${esc(g.goalId)}" class="detail-row">
         <td colspan="5">
           <div class="detail-box">
-            <div><strong>English Query:</strong> ${esc(g.prompt || '')}</div>
-            <div class="muted"><strong>Hard Constraints:</strong> ${esc(JSON.stringify(g.constraints || {}))}</div>
+            <div><strong>English Goal:</strong> ${esc(g.prompt || '')}</div>
+            ${stepsSummaryHtml(g.goalId, g.platforms?.redfin?.runs?.[0]?.stepsExecuted || g.platforms?.realtor?.runs?.[0]?.stepsExecuted)}
+            <div class="muted" style="margin-top:4px;"><strong>Hard Constraints:</strong> ${esc(JSON.stringify(g.constraints || {}))}</div>
             <div class="detail-grid">${detailCards.join('')}</div>
           </div>
         </td>
@@ -541,11 +560,12 @@ export function buildReport(resultsRoot) {
     .map((g, pIdx) => {
       const rowNum = goalResults.length + pIdx + 1;
       const cat = g.category || 'real-estate-eval';
-      const searchBlob = `${g.id} ${cat} ${g.title} ${g.prompt || ''} ${JSON.stringify(g.constraints || {})}`;
+      const stepCount = Array.isArray(g.steps) && g.steps.length ? g.steps.length : 1;
+      const searchBlob = `${g.id} ${cat} ${g.title} ${g.prompt || ''} ${(g.steps || []).join(' ')} ${JSON.stringify(g.constraints || {})}`;
       const pendingCell = `<span class="pill pill-pending">PENDING</span><div class="muted" style="margin-top:4px;">Queued in eval-scripts</div>`;
       return `<tr class="goal-row" data-gid="${esc(g.id)}" data-outcomes="PENDING" data-search="${esc(searchBlob)}" onclick="toggleDetail('${esc(g.id)}')">
         <td>
-          <strong>#${rowNum} ${esc(g.id)}</strong> <span class="pill pill-pending">${esc(cat)}</span>
+          <strong>#${rowNum} ${esc(g.id)}</strong> <span class="pill pill-pending">${esc(cat)}</span>${stepCount > 1 ? ` <span class="pill pill-pending">${stepCount} steps</span>` : ''}
           <div style="font-weight:700; margin-top:3px;">&ldquo;${esc(g.prompt || g.title)}&rdquo;</div>
           <div class="muted" style="margin-top:4px;">${esc(g.title)}</div>
         </td>
@@ -557,8 +577,9 @@ export function buildReport(resultsRoot) {
       <tr id="detail-${esc(g.id)}" class="detail-row">
         <td colspan="5">
           <div class="detail-box">
-            <div><strong>English Query:</strong> ${esc(g.prompt || '')}</div>
-            <div class="muted"><strong>Category:</strong> ${esc(cat)} &bull; <strong>Constraints:</strong> ${esc(JSON.stringify(g.constraints || {}))}</div>
+            <div><strong>English Goal:</strong> ${esc(g.prompt || '')}</div>
+            ${stepsSummaryHtml(g.id)}
+            <div class="muted" style="margin-top:4px;"><strong>Category:</strong> ${esc(cat)} &bull; <strong>Constraints:</strong> ${esc(JSON.stringify(g.constraints || {}))}</div>
           </div>
         </td>
       </tr>`;

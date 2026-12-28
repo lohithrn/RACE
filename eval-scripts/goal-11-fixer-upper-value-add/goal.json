@@ -13,5 +13,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find fixer-upper single-family homes under $250,000 in Cleveland, OH",
+    "Check estimated monthly mortgage payment with 10% down on the best match"
+  ]
 }

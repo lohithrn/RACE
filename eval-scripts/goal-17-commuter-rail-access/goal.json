@@ -13,5 +13,8 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find 3+ bedroom homes near Metra commuter rail in Naperville, IL"
+  ]
 }

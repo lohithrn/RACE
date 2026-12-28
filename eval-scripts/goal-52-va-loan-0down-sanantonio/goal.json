@@ -14,5 +14,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "I have VA loan eligibility with 0% down \u2014 find 3-bedroom homes under $400,000 in San Antonio, TX and explain the VA funding fee.",
+    "How much cash to close and minimum credit score would I need for that loan?"
+  ]
 }

@@ -14,5 +14,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Find 5+ bedroom luxury estates priced over $2,000,000 in Naples, FL",
+    "Check estimated monthly mortgage payment with 10% down on the best match"
+  ]
 }

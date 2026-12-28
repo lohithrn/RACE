@@ -13,5 +13,9 @@
     "realtor": "https://www.realtor.com/",
     "zillow": "https://www.zillow.com/",
     "redfin": "https://www.redfin.com/"
-  }
+  },
+  "steps": [
+    "Start with 2-bedroom condos in Chicago, IL under $450,000, then narrow down to Walk Score 85+, HOA under $350/mo, and in-unit laundry",
+    "Check estimated monthly mortgage payment with 10% down on the best match"
+  ]
 }
